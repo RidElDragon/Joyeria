@@ -1,0 +1,19 @@
+package com.example.joyeria.dao;
+
+import com.example.joyeria.exception.JoyaException;
+import com.example.joyeria.model.Joya;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface JoyaDAO {
+    void crear(Joya joya) throws JoyaException;
+
+    void actualizar(Joya joya) throws JoyaException;
+
+    void eliminarPorId(Long id) throws JoyaException;
+
+    Optional<Joya> mostrarPorId(Long id) throws JoyaException;
+
+    List<Joya> listar() throws JoyaException;
+}
