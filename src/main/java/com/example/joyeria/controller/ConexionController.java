@@ -199,7 +199,51 @@ public class ConexionController {
                         ? "No se pudo guardar la conexión. Puedes usar el inventario durante esta ejecución."
                         : "No se pudo borrar la conexión anterior. Vuelve a pulsar «Olvidar conexión».");
             });
-        }, this::mostrarFallo);
+        }, error -> {
+            if (error.getCause() instanceof SQLException sql && sql.getErrorCode() == 942) {
+                ejecutar(repositorio::verificarInicializacion,
+                        esquema -> ofrecerInicializacion(esquema, repositorio, conexion, manual),
+                        this::mostrarFallo);
+            } else {
+                mostrarFallo(error);
+            }
+        });
+    }
+
+    private void ofrecerInicializacion(String esquema, JoyaRepository repositorio,
+                                       DBConnection conexion, boolean manual) {
+        prepararFormulario(false);
+        if (!ventana.isShowing()) mostrarAcceso();
+        else ajustarVentana();
+
+        Matcher destino = conexion.datosUrl();
+        String servicio = destino.matches() ? "\nServicio: " + destino.group(3) : "";
+        ButtonType crear = new ButtonType("Inicializar base de datos", ButtonType.OK.getButtonData());
+        ButtonType cancelar = new ButtonType("Cancelar", ButtonType.CANCEL.getButtonData());
+        Alert aviso = new Alert(Alert.AlertType.CONFIRMATION,
+                "Esquema: " + esquema + servicio + "\n\nSe creará la tabla para anillos, collares y pulseras. "
+                        + "Se agregarán un anillo y un collar de ejemplo.", cancelar, crear);
+        aviso.initOwner(ventana);
+        aviso.setTitle("Joyería | Preparar inventario");
+        aviso.setHeaderText("Falta la tabla JOYA en tu esquema");
+        var panel = aviso.getDialogPane();
+        panel.getStylesheets().addAll(acceso.getRoot().getStylesheets());
+        panel.getStyleClass().add("selector");
+        panel.setPrefWidth(490);
+        Button btnInicializar = (Button) panel.lookupButton(crear);
+        btnInicializar.setId("btnInicializar");
+        btnInicializar.setDefaultButton(false);
+        Button btnCancelar = (Button) panel.lookupButton(cancelar);
+        btnCancelar.getStyleClass().add("secundario");
+        btnCancelar.setDefaultButton(true);
+        if (aviso.showAndWait().orElse(cancelar) != crear) return;
+
+        prepararFormulario(true);
+        btnConectar.setText("Creando inventario…");
+        ejecutar(() -> {
+            repositorio.inicializar();
+            return true;
+        }, resultado -> conectar(conexion, manual), this::mostrarFallo);
     }
 
     private void prepararFormulario(boolean conectando) {
@@ -297,9 +341,13 @@ public class ConexionController {
             case 28001 -> "La contraseña ha caducado. Actualízala en Oracle.";
             case 12514, 12505 -> "Revisa el servicio. Oracle XE suele usar XEPDB1 y Oracle Free, FREEPDB1.";
             case 12541, 12545, 17002, 17868 -> "Revisa el servidor, el puerto y si Oracle está encendido.";
-            case 942 -> "Conexión correcta. Revisa el acceso a JOYA. En un esquema vacío, ejecuta joyeria_oracle.sql.";
+            case 942 -> "Revisa con el administrador el acceso a JOYA y a la información de tu esquema.";
+            case 955 -> "Ya existe un objeto llamado JOYA. Vuelve a conectar para revisar el inventario.";
+            case 980 -> "JOYA es un sinónimo de un objeto que no está disponible. Revisa el destino con el administrador.";
+            case 1031 -> "Tu usuario no tiene permisos suficientes. Consulta al administrador de Oracle.";
+            case 1950, 1536, 1653, 1658 -> "No hay espacio suficiente para JOYA. Revisa la cuota con el administrador.";
             case 904 -> "Revisa las columnas de JOYA. Para la tabla original, ejecuta agregar_pulseras.sql.";
-            default -> "Revisa la conexión y los permisos de tu usuario en SQL Developer.";
+            default -> error instanceof JoyaException ? error.getMessage() : "Revisa la conexión y los permisos de Oracle.";
         };
         if (codigo == 1017) {
             txtClave.clear();

@@ -48,4 +48,14 @@ public class JoyaRepositoryImpl implements JoyaRepository {
     public List<Joya> listar() throws JoyaException {
         return joyaDAO.listar();
     }
+
+    @Override
+    public String verificarInicializacion() throws JoyaException {
+        return joyaDAO.verificarInicializacion();
+    }
+
+    @Override
+    public void inicializar() throws JoyaException {
+        joyaDAO.inicializar();
+    }
 }

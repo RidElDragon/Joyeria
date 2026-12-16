@@ -47,6 +47,24 @@ public class JoyaDAOImpl implements JoyaDAO {
     }
 
     @Override
+    public String verificarInicializacion() throws JoyaException {
+        try (Connection conn = conexion.abrir()) {
+            return InicializadorOracle.verificar(conn);
+        } catch (SQLException e) {
+            throw new JoyaException("No se pudo comprobar el esquema de Oracle.", e);
+        }
+    }
+
+    @Override
+    public void inicializar() throws JoyaException {
+        try (Connection conn = conexion.abrir()) {
+            InicializadorOracle.inicializar(conn);
+        } catch (SQLException e) {
+            throw new JoyaException("No se pudo crear la tabla JOYA.", e);
+        }
+    }
+
+    @Override
     public void crear(Joya joya) throws JoyaException {
         validarNoNula(joya);
         if (mostrarPorId(joya.getId()).isPresent()) {

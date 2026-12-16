@@ -13,6 +13,15 @@ Se necesita un JDK 21 con `java` y `javac` disponibles, un escritorio gráfico y
 3. Si SQL Developer ya tiene guardada la conexión del curso, pulsa **Detectar configuración**. Elige el perfil, comprueba el servidor y pulsa **Usar datos**. Se rellenarán **Servidor**, **Puerto** y **Nombre del servicio**. Puedes corregirlos en **Configuración de Oracle**.
 4. Escribe tu **usuario y contraseña de Oracle**. Reemplaza el usuario sugerido `joyeria` por tu cuenta de la sala. El detector omite el usuario y la clave de SQL Developer y solo se conecta a Oracle cuando pulsas **Conectar**.
 5. Para entrar directamente al inventario en las siguientes ejecuciones, marca **Recordar conexión en este equipo** y pulsa **Conectar**. Puedes dejar la casilla desmarcada para usar tus datos solo durante esta ejecución. Si hay un error, corrige los campos y vuelve a intentarlo.
+6. Si aparece **Falta la tabla JOYA en tu esquema**, comprueba que sean tu usuario y el servicio del curso. Pulsa **Inicializar base de datos**. Se creará la tabla con las 14 columnas para anillos, collares y pulseras. El inventario se abrirá con dos ejemplos, un anillo y un collar. **Cancelar** deja la base intacta.
+
+### Qué hace la inicialización
+
+Necesitas una cuenta en un servidor Oracle activo. El botón prepara el inventario en tu propio esquema. Si la tabla ya funciona, la aplicación muestra las joyas directamente, incluso cuando el inventario está vacío.
+
+Si la consulta del inventario falla con `ORA-00942`, el controlador pide al repositorio y al DAO que comprueben el esquema, el nombre `JOYA`, el permiso para crear tablas y la cuota de almacenamiento. Al confirmar, el DAO repite las comprobaciones en la sesión que ejecutará el SQL. Si otro proceso ya creó la tabla, se detiene sin insertar ejemplos. La aplicación no borra ni sustituye una tabla existente.
+
+Si te faltan permisos, pide al responsable de la base `CREATE TABLE` y cuota en el espacio predeterminado de tu cuenta. Si Oracle creó la tabla pero falló la inserción de ejemplos, pulsa **Conectar** para comprobar el inventario. Oracle confirma la creación de la tabla por separado.
 
 ### Si no aparece la conexión de la sala
 
@@ -32,9 +41,9 @@ La aplicación solo guarda los datos después de poder consultar la tabla `JOYA`
 - En Linux se necesita `/usr/bin/secret-tool` (paquete `libsecret` en Arch o `libsecret-tools` en Ubuntu) y un llavero desbloqueado compatible con Secret Service. La entrada se llama «Joyería · Conexión a Oracle».
 - Si el almacenamiento protegido no está disponible, puedes conectarte manualmente. El programa avisa si no pudo guardar los datos. Las credenciales quedan fuera del repositorio.
 
-### Preparar la tabla con SQL Developer
+### Alternativa manual con SQL Developer
 
-Si la cuenta ya tiene la tabla actualizada, basta con conectarse. Si estás preparando un esquema nuevo, abre una hoja SQL con el mismo usuario y servicio que usarás en Joyería. Ejecuta con **F5** la línea siguiente, sustituyendo la ruta por la de tu clon. El archivo principal incluye `agregar_pulseras.sql` desde su misma carpeta.
+Si usaste el botón de inicialización, omite esta sección. Para preparar un esquema vacío a mano, abre una hoja SQL con el mismo usuario y servicio que usarás en Joyería. Ejecuta con **F5** la línea siguiente, sustituyendo la ruta por la de tu clon. Mantén `crear_joya.sql` y `ejemplos_joya.sql` en la misma carpeta que el archivo principal. Joyería usa esos mismos dos archivos para inicializar desde la aplicación.
 
 ```sql
 @"C:\proyectos\Joyeria\src\main\resources\db\joyeria_oracle.sql"
@@ -49,6 +58,8 @@ Si ya tienes la tabla de la versión original con anillos y collares, ejecuta ú
 | ORA-12514 | Comprueba el nombre de servicio que aparece en SQL Developer. |
 | ORA-00942 | Revisa que el usuario tenga acceso a JOYA y que estés en el esquema correcto. |
 | ORA-00904 | Comprueba que JOYA tenga las cuatro columnas de pulsera antes de aplicar una migración. |
+| ORA-01031 | Comprueba los permisos del usuario con el administrador. |
+| ORA-01950 o ORA-01536 | Revisa la cuota asignada en el espacio de almacenamiento predeterminado. |
 
 ## Oracle local con Docker (opcional)
 
@@ -65,23 +76,23 @@ docker run -d --name joyeria-oracle -p 127.0.0.1:1521:1521 \
 docker logs -f joyeria-oracle
 ```
 
-Espera el mensaje `DATABASE IS READY TO USE!` y sal de los logs con Ctrl+C. Ejecuta `docker exec -it joyeria-oracle sqlplus joyeria@//localhost:1521/FREEPDB1 @/scripts/joyeria_oracle.sql`, introduce la contraseña y escribe `EXIT` al terminar. Luego abre Joyería y escribe **FREEPDB1** en el campo de servicio. En usos posteriores basta con `docker start joyeria-oracle` si está detenido. [Documentación de la imagen](https://github.com/gvenzl/oci-oracle-free)
+Espera el mensaje `DATABASE IS READY TO USE!` y sal de los logs con Ctrl+C. Abre Joyería, usa el usuario `joyeria`, la contraseña elegida y el servicio **FREEPDB1**. Pulsa **Conectar** y confirma **Inicializar base de datos** si se ofrece. En usos posteriores basta con `docker start joyeria-oracle` si está detenido. [Documentación de la imagen](https://github.com/gvenzl/oci-oracle-free)
 
 ## Preparar un servidor Oracle existente
 
-En los ejemplos, Oracle escucha en el puerto 1521 de este equipo y el servicio es XEPDB1. Sustituye el host, puerto y nombre del servicio por los de tu instalación. Para una base nueva, entra al servicio de la PDB con un administrador (por ejemplo, `sqlplus system@//localhost:1521/XEPDB1`). Crea el esquema con una contraseña propia y concede espacio en el tablespace USERS.
+En los ejemplos, Oracle escucha en el puerto 1521 de este equipo y el servicio es XEPDB1. Sustituye el host, puerto y nombre del servicio por los de tu instalación. Si ya tienes una cuenta del curso, omite la creación de usuario. Para preparar una cuenta nueva, entra al servicio de la PDB con un administrador (por ejemplo, `sqlplus system@//localhost:1521/XEPDB1`). Sustituye `USERS` por un tablespace existente destinado a la aplicación si tu instalación usa otro nombre.
 
 ```sql
-CREATE USER joyeria IDENTIFIED BY "SustituirPorClavePropia";
+CREATE USER joyeria IDENTIFIED BY "SustituirPorClavePropia" DEFAULT TABLESPACE USERS;
 GRANT CREATE SESSION, CREATE TABLE TO joyeria;
 ALTER USER joyeria QUOTA 20M ON USERS;
 ```
 
-Desde la raíz del proyecto, abre `sqlplus joyeria@//localhost:1521/XEPDB1` e introduce la contraseña. Elige **un solo procedimiento** según el estado del esquema.
+Puedes abrir Joyería e inicializar el inventario desde el formulario. Si prefieres hacerlo manualmente, desde la raíz del proyecto abre `sqlplus joyeria@//localhost:1521/XEPDB1` e introduce la contraseña. Elige **un solo procedimiento** según el estado del esquema.
 
 | Estado | Comando en SQL*Plus o SQLcl |
 |---|---|
-| Esquema vacío | `@src/main/resources/db/joyeria_oracle.sql` crea la tabla, carga dos piezas de ejemplo e incluye la migración. |
+| Esquema vacío | `@src/main/resources/db/joyeria_oracle.sql` crea la tabla completa y carga dos piezas de ejemplo. |
 | Tabla JOYA de la versión original con anillos y collares | Con la aplicación cerrada, ejecuta una vez `@src/main/resources/db/agregar_pulseras.sql`. Agrega cuatro columnas y actualiza las restricciones conservando los registros. |
 | Esquema ya actualizado | Verifica con `DESC joya` que estén TIPO_CIERRE, AJUSTABLE, CANTIDAD_ESLABONES y LONGITUD_CM. |
 

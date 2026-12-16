@@ -16,4 +16,8 @@ public interface JoyaRepository {
     Optional<Joya> mostrarPorId(Long id) throws JoyaException;
 
     List<Joya> listar() throws JoyaException;
+
+    String verificarInicializacion() throws JoyaException;
+
+    void inicializar() throws JoyaException;
 }
