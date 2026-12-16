@@ -69,3 +69,32 @@
     -fx-border-color: #edce8e;
     -fx-border-radius: 6;
 }
+.button.detectar, .selector .button.secundario {
+    -fx-background-color: white;
+    -fx-text-fill: #12635c;
+    -fx-border-color: #94b6b3;
+    -fx-border-radius: 6;
+    -fx-font-size: 13px;
+    -fx-padding: 6 10;
+}
+.button.detectar:hover, .button.detectar:focused, .selector .button.secundario:hover {
+    -fx-background-color: #edf7f4;
+    -fx-border-color: #12635c;
+}
+.selector {
+    -fx-background-color: white;
+    -fx-font-size: 14px;
+    -fx-accent: #12635c;
+}
+.selector .list-cell:filled {
+    -fx-padding: 9 12;
+    -fx-background-color: white;
+    -fx-text-fill: #163b3e;
+}
+.selector .list-cell:filled:hover {
+    -fx-background-color: #edf7f4;
+}
+.selector .list-cell:filled:selected {
+    -fx-background-color: #12635c;
+    -fx-text-fill: white;
+}

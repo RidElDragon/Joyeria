@@ -42,6 +42,12 @@ public final class DBConnection {
         if (clave.isEmpty()) {
             throw new JoyaException("Escribe tu contraseña de Oracle.");
         }
+        int numeroPuerto = validarDestino(servidor, puerto, servicio);
+        String url = "jdbc:oracle:thin:@//" + servidor + ":" + numeroPuerto + "/" + servicio;
+        return new DBConnection(url, usuario, clave);
+    }
+
+    static int validarDestino(String servidor, String puerto, String servicio) throws JoyaException {
         if (!servidor.matches("[a-zA-Z0-9_.-]+|\\[[0-9a-fA-F:]+\\]")) {
             throw new JoyaException("Escribe el nombre o la dirección IP del servidor.");
         }
@@ -52,8 +58,7 @@ public final class DBConnection {
         if (!servicio.matches("[a-zA-Z0-9_.$#-]+")) {
             throw new JoyaException("Escribe el nombre del servicio de Oracle, por ejemplo XEPDB1.");
         }
-        String url = "jdbc:oracle:thin:@//" + servidor + ":" + numeroPuerto + "/" + servicio;
-        return new DBConnection(url, usuario, clave);
+        return numeroPuerto;
     }
 
     public Matcher datosUrl() {

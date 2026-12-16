@@ -10,9 +10,17 @@ Se necesita un JDK 21 con `java` y `javac` disponibles, un escritorio gráfico y
 
 1. En IntelliJ, usa **Clone Repository** con `https://github.com/RidElDragon/Joyeria.git`. Si el repositorio es privado, inicia sesión con una cuenta autorizada. Espera a que Maven termine de importar las dependencias.
 2. Abre `Launcher.java` y pulsa **▶** junto a `main`. También puedes ejecutar el objetivo Maven `javafx:run` desde IntelliJ o usar `./mvnw javafx:run` en Linux y `.\mvnw.cmd javafx:run` en Windows. Compilar por sí solo no abre la aplicación.
-3. Escribe tu **usuario y contraseña de Oracle**. Reemplaza el usuario sugerido `joyeria` por tu cuenta de la sala.
-4. El destino inicial es `localhost`, puerto `1521`, servicio `XEPDB1`. Para cambiarlo abre **Configuración de Oracle** y copia los campos **Hostname**, **Port** y **Service name** de las propiedades de tu conexión en SQL Developer. Usa `FREEPDB1` para la instalación local de Oracle Free descrita abajo.
+3. Si SQL Developer ya tiene guardada la conexión del curso, pulsa **Detectar configuración**. Elige el perfil, comprueba el servidor y pulsa **Usar datos**. Se rellenarán **Servidor**, **Puerto** y **Nombre del servicio**. Puedes corregirlos en **Configuración de Oracle**.
+4. Escribe tu **usuario y contraseña de Oracle**. Reemplaza el usuario sugerido `joyeria` por tu cuenta de la sala. El detector omite el usuario y la clave de SQL Developer y solo se conecta a Oracle cuando pulsas **Conectar**.
 5. Para entrar directamente al inventario en las siguientes ejecuciones, marca **Recordar conexión en este equipo** y pulsa **Conectar**. Puedes dejar la casilla desmarcada para usar tus datos solo durante esta ejecución. Si hay un error, corrige los campos y vuelve a intentarlo.
+
+### Si no aparece la conexión de la sala
+
+En SQL Developer, haz clic derecho sobre la conexión del curso y abre **Propiedades**. En Joyería, abre **Configuración de Oracle** y copia los valores de **Hostname**, **Port** y **Service name**. Si puedes entrar desde SQL Developer y solo ves un SID, puedes consultar el servicio de esa sesión con `SELECT SYS_CONTEXT('USERENV', 'SERVICE_NAME') FROM dual;`. Si el equipo no tiene una conexión configurada, confirma esos tres datos con el profesor.
+
+El destino inicial de Joyería es `localhost`, puerto `1521`, servicio `XEPDB1`. Usa `localhost` solo si Oracle se ejecuta en ese equipo. Para la instalación local de Oracle Free descrita abajo, el servicio es `FREEPDB1`.
+
+El detector busca perfiles básicos de Oracle con nombre de servicio en los archivos `connections.json` y `connections.xml` de SQL Developer de escritorio. Busca en `%APPDATA%\SQL Developer\system*\o.jdeveloper.db.connection` en Windows y en `~/.sqldeveloper/system*/o.jdeveloper.db.connection` en Linux. Los perfiles TNS y los que solo tienen SID requieren configuración manual. El detector no cambia los archivos ni prueba conexiones por su cuenta.
 
 ### Reabrir el inventario y olvidar la conexión
 

@@ -3,6 +3,8 @@ package com.example.joyeria.controller;
 import com.example.joyeria.HelloApplication;
 import com.example.joyeria.db.ConexionGuardada;
 import com.example.joyeria.db.DBConnection;
+import com.example.joyeria.db.DetectorSqlDeveloper;
+import com.example.joyeria.db.DetectorSqlDeveloper.Perfil;
 import com.example.joyeria.exception.JoyaException;
 import com.example.joyeria.model.Joya;
 import com.example.joyeria.repository.JoyaRepository;
@@ -16,8 +18,10 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
@@ -41,6 +45,7 @@ public class ConexionController {
     @FXML private TextField txtPuerto;
     @FXML private TextField txtServicio;
     @FXML private Button btnConectar;
+    @FXML private Button btnDetectar;
     @FXML private CheckBox chkRecordar;
     @FXML private Hyperlink btnOlvidar;
     @FXML private Label lblError;
@@ -109,6 +114,55 @@ public class ConexionController {
     }
 
     @FXML
+    private void onDetectar() {
+        bloquearFormulario(true);
+        btnDetectar.setText("Buscando…");
+        ejecutar(DetectorSqlDeveloper::buscar, perfiles -> {
+            prepararFormulario(false);
+            ajustarVentana();
+            if (perfiles.isEmpty()) {
+                advertir("No se encontraron conexiones básicas de SQL Developer con nombre de servicio. " +
+                        "Puedes escribir los datos en «Configuración de Oracle».");
+                configuracion.setExpanded(true);
+                return;
+            }
+            elegirPerfil(perfiles);
+        }, error -> {
+            mostrarError("No se pudo leer la configuración de SQL Developer. Puedes ingresar los datos a mano.");
+        });
+    }
+
+    private void elegirPerfil(List<Perfil> perfiles) {
+        Dialog<Perfil> dialogo = new Dialog<>();
+        dialogo.initOwner(ventana);
+        dialogo.setTitle("Joyería | SQL Developer");
+        dialogo.setHeaderText("Elige la conexión que usas en SQL Developer");
+        var panel = dialogo.getDialogPane();
+        panel.getStylesheets().addAll(acceso.getRoot().getStylesheets());
+        panel.getStyleClass().add("selector");
+        ListView<Perfil> lista = new ListView<>();
+        lista.getItems().setAll(perfiles);
+        lista.setAccessibleText("Conexiones de SQL Developer");
+        lista.setPrefSize(450, Math.min(320, 62 * perfiles.size() + 30));
+        if (perfiles.size() == 1) lista.getSelectionModel().selectFirst();
+        panel.setContent(lista);
+        ButtonType usar = new ButtonType("Usar datos", ButtonType.OK.getButtonData());
+        ButtonType cancelar = new ButtonType("Cancelar", ButtonType.CANCEL.getButtonData());
+        panel.getButtonTypes().addAll(usar, cancelar);
+        panel.lookupButton(cancelar).getStyleClass().add("secundario");
+        panel.lookupButton(usar).disableProperty().bind(lista.getSelectionModel().selectedItemProperty().isNull());
+        dialogo.setResultConverter(boton -> boton == usar ? lista.getSelectionModel().getSelectedItem() : null);
+        dialogo.showAndWait().ifPresent(perfil -> {
+            txtServidor.setText(perfil.servidor());
+            txtPuerto.setText(perfil.puerto());
+            txtServicio.setText(perfil.servicio());
+            configuracion.setExpanded(true);
+            txtUsuario.requestFocus();
+            txtUsuario.selectAll();
+        });
+    }
+
+    @FXML
     private void onConectar() {
         try {
             DBConnection conexion = DBConnection.desdeFormulario(
@@ -151,10 +205,15 @@ public class ConexionController {
     private void prepararFormulario(boolean conectando) {
         lblError.setManaged(false);
         lblError.setVisible(false);
-        campos.setDisable(conectando);
-        btnOlvidar.setDisable(conectando);
-        btnConectar.setDisable(conectando);
+        bloquearFormulario(conectando);
+        btnDetectar.setText("Detectar configuración");
         btnConectar.setText(conectando ? "Conectando…" : "Conectar");
+    }
+
+    private void bloquearFormulario(boolean bloquear) {
+        campos.setDisable(bloquear);
+        btnOlvidar.setDisable(bloquear);
+        btnConectar.setDisable(bloquear);
     }
 
     private <T> void ejecutar(Callable<T> trabajo, Consumer<T> exito, Consumer<Throwable> fallo) {

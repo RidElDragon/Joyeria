@@ -2,6 +2,8 @@ module com.example.joyeria {
     requires javafx.controls;
     requires javafx.fxml;
     requires java.sql;
+    requires java.xml;
+    requires com.google.gson;
     requires com.oracle.database.jdbc;
     requires com.sun.jna.platform;
 

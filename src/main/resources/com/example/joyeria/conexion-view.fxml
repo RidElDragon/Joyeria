@@ -28,6 +28,17 @@
                 <Label text="Contraseña"/>
                 <PasswordField fx:id="txtClave" accessibleText="Contraseña de Oracle" promptText="Tu contraseña de Oracle"/>
             </VBox>
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="SQL Developer"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnDetectar" text="Detectar configuración" styleClass="detectar"
+                        onAction="#onDetectar" graphicTextGap="7">
+                    <graphic>
+                        <SVGPath content="M 11 6 A 5 5 0 1 1 1 6 A 5 5 0 1 1 11 6 M 9.5 9.5 L 14 14"
+                                 stroke="#12635c" strokeWidth="1.6" fill="TRANSPARENT"/>
+                    </graphic>
+                </Button>
+            </HBox>
             <TitledPane fx:id="configuracion" text="Configuración de Oracle" expanded="false" animated="false">
                 <VBox spacing="9">
                     <HBox spacing="12">
