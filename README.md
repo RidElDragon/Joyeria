@@ -10,7 +10,7 @@ Se necesita un JDK 21 con `java` y `javac` disponibles, un escritorio gráfico y
 
 1. En IntelliJ, usa **Clone Repository** con `https://github.com/RidElDragon/Joyeria.git`. Si el repositorio es privado, inicia sesión con una cuenta autorizada. Espera a que Maven termine de importar las dependencias.
 2. Abre `Launcher.java` y pulsa **▶** junto a `main`. También puedes ejecutar el objetivo Maven `javafx:run` desde IntelliJ o usar `./mvnw javafx:run` en Linux y `.\mvnw.cmd javafx:run` en Windows. Compilar por sí solo no abre la aplicación.
-3. Si SQL Developer ya tiene guardada la conexión del curso, pulsa **Detectar configuración**. Elige el perfil, comprueba el servidor y pulsa **Usar datos**. Se rellenarán **Servidor**, **Puerto** y **Nombre del servicio**. Puedes corregirlos en **Configuración de Oracle**.
+3. Pulsa **Detectar configuración**. Si SQL Developer tiene guardada la conexión del curso, selecciónala y pulsa **Usar datos**. Si no hay perfiles guardados, Joyería consulta el servicio local de Oracle. Si encuentra un solo destino, rellena **Servidor**, **Puerto** y **Nombre del servicio** directamente. Si encuentra varios, elige el servicio del curso.
 4. Escribe tu **usuario y contraseña de Oracle**. Reemplaza el usuario sugerido `joyeria` por tu cuenta de la sala. El detector omite el usuario y la clave de SQL Developer y solo se conecta a Oracle cuando pulsas **Conectar**.
 5. Para entrar directamente al inventario en las siguientes ejecuciones, marca **Recordar conexión en este equipo** y pulsa **Conectar**. Puedes dejar la casilla desmarcada para usar tus datos solo durante esta ejecución. Si hay un error, corrige los campos y vuelve a intentarlo.
 6. Si aparece **Falta la tabla JOYA en tu esquema**, comprueba que sean tu usuario y el servicio del curso. Pulsa **Inicializar base de datos**. Se creará la tabla con las 14 columnas para anillos, collares y pulseras. El inventario se abrirá con dos ejemplos, un anillo y un collar. **Cancelar** deja la base intacta.
@@ -29,7 +29,9 @@ En SQL Developer, haz clic derecho sobre la conexión del curso y abre **Propied
 
 El destino inicial de Joyería es `localhost`, puerto `1521`, servicio `XEPDB1`. Usa `localhost` solo si Oracle se ejecuta en ese equipo. Para la instalación local de Oracle Free descrita abajo, el servicio es `FREEPDB1`.
 
-El detector busca perfiles básicos de Oracle con nombre de servicio en los archivos `connections.json` y `connections.xml` de SQL Developer de escritorio. Busca en `%APPDATA%\SQL Developer\system*\o.jdeveloper.db.connection` en Windows y en `~/.sqldeveloper/system*/o.jdeveloper.db.connection` en Linux. Los perfiles TNS y los que solo tienen SID requieren configuración manual. El detector no cambia los archivos ni prueba conexiones por su cuenta.
+El detector busca perfiles básicos de Oracle con nombre de servicio en los archivos `connections.json` y `connections.xml` de SQL Developer de escritorio. Busca en `%APPDATA%\SQL Developer\system*\o.jdeveloper.db.connection` en Windows y en `~/.sqldeveloper/system*/o.jdeveloper.db.connection` en Linux. Los perfiles TNS y los que solo tienen SID requieren configuración manual.
+
+Para Oracle local, la detección usa `lsnrctl status` desde `ORACLE_HOME/bin` o el `PATH`. También reconoce el contenedor `joyeria-oracle` en Podman o Docker cuando su puerto de Oracle está publicado. La detección no usa tu contraseña. Si el servidor del curso está en otro equipo y no hay un perfil guardado, o si la herramienta local no está disponible, introduce el destino manualmente.
 
 ### Reabrir el inventario y olvidar la conexión
 

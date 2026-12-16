@@ -3,6 +3,7 @@ package com.example.joyeria.controller;
 import com.example.joyeria.HelloApplication;
 import com.example.joyeria.db.ConexionGuardada;
 import com.example.joyeria.db.DBConnection;
+import com.example.joyeria.db.DetectorOracleLocal;
 import com.example.joyeria.db.DetectorSqlDeveloper;
 import com.example.joyeria.db.DetectorSqlDeveloper.Perfil;
 import com.example.joyeria.exception.JoyaException;
@@ -118,31 +119,46 @@ public class ConexionController {
         bloquearFormulario(true);
         btnDetectar.setText("Buscando…");
         ejecutar(DetectorSqlDeveloper::buscar, perfiles -> {
+            if (perfiles.isEmpty()) {
+                detectarOracleLocal();
+            } else {
+                prepararFormulario(false);
+                ajustarVentana();
+                elegirPerfil(perfiles, "Elige la conexión que usas en SQL Developer");
+            }
+        }, error -> detectarOracleLocal());
+    }
+
+    private void detectarOracleLocal() {
+        ejecutar(DetectorOracleLocal::buscar, perfiles -> {
             prepararFormulario(false);
             ajustarVentana();
-            if (perfiles.isEmpty()) {
-                advertir("No se encontraron conexiones básicas de SQL Developer con nombre de servicio. " +
-                        "Puedes escribir los datos en «Configuración de Oracle».");
-                configuracion.setExpanded(true);
-                return;
+            switch (perfiles.size()) {
+                case 0 -> {
+                    configuracion.setExpanded(true);
+                    advertir("No se encontró un perfil de SQL Developer ni un servicio Oracle local disponible. "
+                            + "Si el curso usa un servidor remoto, ingresa los datos que te indique el profesor.");
+                }
+                case 1 -> usarPerfil(perfiles.getFirst());
+                default -> elegirPerfil(perfiles, "Elige un servicio del servidor Oracle");
             }
-            elegirPerfil(perfiles);
         }, error -> {
-            mostrarError("No se pudo leer la configuración de SQL Developer. Puedes ingresar los datos a mano.");
+            configuracion.setExpanded(true);
+            mostrarError("No se pudo consultar Oracle. Puedes ingresar los datos a mano.");
         });
     }
 
-    private void elegirPerfil(List<Perfil> perfiles) {
+    private void elegirPerfil(List<Perfil> perfiles, String encabezado) {
         Dialog<Perfil> dialogo = new Dialog<>();
         dialogo.initOwner(ventana);
-        dialogo.setTitle("Joyería | SQL Developer");
-        dialogo.setHeaderText("Elige la conexión que usas en SQL Developer");
+        dialogo.setTitle("Joyería | Configuración de Oracle");
+        dialogo.setHeaderText(encabezado);
         var panel = dialogo.getDialogPane();
         panel.getStylesheets().addAll(acceso.getRoot().getStylesheets());
         panel.getStyleClass().add("selector");
         ListView<Perfil> lista = new ListView<>();
         lista.getItems().setAll(perfiles);
-        lista.setAccessibleText("Conexiones de SQL Developer");
+        lista.setAccessibleText("Conexiones de Oracle");
         lista.setPrefSize(450, Math.min(320, 62 * perfiles.size() + 30));
         if (perfiles.size() == 1) lista.getSelectionModel().selectFirst();
         panel.setContent(lista);
@@ -152,14 +168,16 @@ public class ConexionController {
         panel.lookupButton(cancelar).getStyleClass().add("secundario");
         panel.lookupButton(usar).disableProperty().bind(lista.getSelectionModel().selectedItemProperty().isNull());
         dialogo.setResultConverter(boton -> boton == usar ? lista.getSelectionModel().getSelectedItem() : null);
-        dialogo.showAndWait().ifPresent(perfil -> {
-            txtServidor.setText(perfil.servidor());
-            txtPuerto.setText(perfil.puerto());
-            txtServicio.setText(perfil.servicio());
-            configuracion.setExpanded(true);
-            txtUsuario.requestFocus();
-            txtUsuario.selectAll();
-        });
+        dialogo.showAndWait().ifPresent(this::usarPerfil);
+    }
+
+    private void usarPerfil(Perfil perfil) {
+        txtServidor.setText(perfil.servidor());
+        txtPuerto.setText(perfil.puerto());
+        txtServicio.setText(perfil.servicio());
+        configuracion.setExpanded(true);
+        txtUsuario.requestFocus();
+        txtUsuario.selectAll();
     }
 
     @FXML
