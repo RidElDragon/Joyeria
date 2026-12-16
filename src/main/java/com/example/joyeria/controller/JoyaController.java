@@ -28,13 +28,14 @@ import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.scene.layout.HBox;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
 public class JoyaController {
     private static final double VALOR_GRAMO = 65000.0;
 
-    private final JoyaRepository joyaRepository = new JoyaRepositoryImpl();
+    private final JoyaRepository joyaRepository;
     private final ObservableList<Joya> joyas = FXCollections.observableArrayList();
 
     @FXML private HBox camposPulsera;
@@ -78,6 +79,16 @@ public class JoyaController {
     @FXML private Button btnEliminar;
     @FXML private Button btnLimpiar;
 
+    public JoyaController() {
+        this(new JoyaRepositoryImpl(), List.of());
+        cargarJoyas();
+    }
+
+    public JoyaController(JoyaRepository joyaRepository, List<Joya> inventario) {
+        this.joyaRepository = joyaRepository;
+        joyas.setAll(inventario);
+    }
+
     @FXML
     public void initialize() {
         configurarCombos();
@@ -85,7 +96,6 @@ public class JoyaController {
         configurarSeleccionTabla();
         configurarTipo();
         limpiarFormulario();
-        cargarJoyas();
     }
 
     private void configurarCombos() {

@@ -4,7 +4,33 @@ Aplicación de escritorio para registrar anillos, collares y pulseras, consultar
 
 ## Preparar el equipo
 
-Se necesita un JDK 21 con `java` y `javac` disponibles, un escritorio gráfico y acceso a una instancia Oracle en ejecución. Para preparar la base se usa SQL*Plus o SQLcl. Maven Wrapper descarga Maven, JavaFX y el controlador JDBC durante la primera ejecución, que requiere acceso a Internet. En IntelliJ, abre la carpeta que contiene `pom.xml`, importa el proyecto como Maven y selecciona JDK 21 como SDK del proyecto y del ejecutor Maven.
+Se necesita un JDK 21 con `java` y `javac` disponibles, un escritorio gráfico y acceso a una instancia Oracle en ejecución. Para preparar la base puedes usar SQL Developer, SQL*Plus o SQLcl. Maven Wrapper descarga Maven, JavaFX y el controlador JDBC durante la primera ejecución, que requiere acceso a Internet. En IntelliJ, abre la carpeta que contiene `pom.xml`, importa el proyecto como Maven y selecciona JDK 21 como SDK del proyecto y del ejecutor Maven.
+
+## Abrir Joyería en el computador de la sala
+
+1. En IntelliJ, usa **Clone Repository** con `https://github.com/RidElDragon/Joyeria.git`. Si el repositorio es privado, inicia sesión con una cuenta autorizada. Espera a que Maven termine de importar las dependencias.
+2. En **Run → Edit Configurations → + → Maven**, elige la carpeta del proyecto, escribe `javafx:run` en **Run** y selecciona JDK 21. Ejecuta la configuración. También puedes usar `./mvnw javafx:run` en Linux o `.\mvnw.cmd javafx:run` en Windows.
+3. En la ventana de Joyería, escribe tu **usuario y contraseña de Oracle** y pulsa **Conectar**. El usuario sugerido es `joyeria`. Reemplázalo por tu cuenta de la sala.
+4. El destino inicial es `localhost`, puerto `1521`, servicio `XEPDB1`. Para cambiarlo abre **Configuración de Oracle** y copia los campos **Hostname**, **Port** y **Service name** de las propiedades de tu conexión en SQL Developer. Usa `FREEPDB1` para la instalación local de Oracle Free descrita abajo. Las credenciales escritas en la ventana se usan solo durante la ejecución.
+5. Al conectarse, la aplicación consulta la tabla `JOYA` y abre el inventario. Si aparece un error, puedes corregir los campos y reintentar en la misma ventana.
+
+### Preparar la tabla con SQL Developer
+
+Si la cuenta ya tiene la tabla actualizada, basta con conectarse. Si estás preparando un esquema nuevo, abre una hoja SQL con el mismo usuario y servicio que usarás en Joyería. Ejecuta con **F5** la línea siguiente, sustituyendo la ruta por la de tu clon. El archivo principal incluye `agregar_pulseras.sql` desde su misma carpeta.
+
+```sql
+@"C:\proyectos\Joyeria\src\main\resources\db\joyeria_oracle.sql"
+```
+
+Si ya tienes la tabla de la versión original con anillos y collares, ejecuta únicamente `agregar_pulseras.sql` una vez. Para comprobar el acceso, ejecuta `SELECT id, tipo_joya, descripcion FROM joya ORDER BY id;`. Un esquema recién creado incluye un anillo y un collar.
+
+| Mensaje | Qué revisar |
+|---|---|
+| ORA-01017 | Vuelve a escribir el usuario y la contraseña de Oracle. |
+| ORA-12541 | Comprueba el servidor, el puerto y que el servicio de Oracle esté encendido. |
+| ORA-12514 | Comprueba el nombre de servicio que aparece en SQL Developer. |
+| ORA-00942 | Revisa que el usuario tenga acceso a JOYA y que estés en el esquema correcto. |
+| ORA-00904 | Comprueba que JOYA tenga las cuatro columnas de pulsera antes de aplicar una migración. |
 
 ## Oracle local con Docker (opcional)
 
@@ -21,7 +47,7 @@ docker run -d --name joyeria-oracle -p 127.0.0.1:1521:1521 \
 docker logs -f joyeria-oracle
 ```
 
-Espera el mensaje `DATABASE IS READY TO USE!` y sal de los logs con Ctrl+C. Ejecuta `docker exec -it joyeria-oracle sqlplus joyeria@//localhost:1521/FREEPDB1 @/scripts/joyeria_oracle.sql`, introduce la contraseña y escribe `EXIT` al terminar. Luego pasa a **Configurar y ejecutar**, usando **FREEPDB1** en la URL JDBC. En usos posteriores basta con `docker start joyeria-oracle` si está detenido. [Documentación de la imagen](https://github.com/gvenzl/oci-oracle-free)
+Espera el mensaje `DATABASE IS READY TO USE!` y sal de los logs con Ctrl+C. Ejecuta `docker exec -it joyeria-oracle sqlplus joyeria@//localhost:1521/FREEPDB1 @/scripts/joyeria_oracle.sql`, introduce la contraseña y escribe `EXIT` al terminar. Luego abre Joyería y escribe **FREEPDB1** en el campo de servicio. En usos posteriores basta con `docker start joyeria-oracle` si está detenido. [Documentación de la imagen](https://github.com/gvenzl/oci-oracle-free)
 
 ## Preparar un servidor Oracle existente
 
@@ -43,9 +69,9 @@ Desde la raíz del proyecto, abre `sqlplus joyeria@//localhost:1521/XEPDB1` e in
 
 Comprueba los datos con `SELECT id, tipo_joya, descripcion FROM joya ORDER BY id;` y cierra el cliente con `EXIT`.
 
-## Configurar y ejecutar
+## Conexión automática (opcional)
 
-En una terminal Bash, dentro de la carpeta del proyecto, configura la misma conexión que usaste para preparar la base. La lectura de la contraseña oculta lo que escribes.
+Al definir las credenciales en el entorno, la aplicación intenta abrir directamente el inventario. Si falla, muestra la ventana de conexión para corregir los datos. En una terminal Bash, dentro de la carpeta del proyecto, configura la misma conexión que usaste para preparar la base. La lectura de la contraseña oculta lo que escribes.
 
 ```bash
 export JOYERIA_DB_URL='jdbc:oracle:thin:@//localhost:1521/XEPDB1'
@@ -68,4 +94,4 @@ Si aparece un error al conectar, prueba el mismo usuario y servicio con SQL*Plus
 3. Selecciona la pulsera y cambia el texto del ID en el formulario sin guardar. Pulsa **Consultar selección**. El Controller usa el ID de la fila, el Repository delega en el DAO y el DAO consulta Oracle con un parámetro JDBC. La alerta muestra los datos recuperados.
 4. Vuelve a seleccionar la pieza o búscala por su ID original. Actualiza la longitud, confirma y comprueba el valor con **Consultar selección**. Elimina la pieza de prueba y verifica que la búsqueda manual indique que ya no existe.
 
-La vista está en `joya-view.fxml`. `JoyaController` convierte y valida las entradas del formulario y muestra los errores. Los setters de `Pulsera` también validan las reglas al construir o modificar el objeto. `JoyaDAOImpl` convierte las filas de la tabla en la subclase indicada por `tipo_joya`. El filtro trabaja sobre la lista cargada en JavaFX y respeta la ordenación de la tabla.
+La vista `conexion-view.fxml` recoge los datos de Oracle. `ConexionController` consulta el inventario en segundo plano y entrega a `JoyaController` el repositorio de la sesión junto con las piezas recuperadas. La vista del inventario está en `joya-view.fxml`. `JoyaController` convierte y valida las entradas del formulario y muestra los errores. Los setters de `Pulsera` también validan las reglas al construir o modificar el objeto. `JoyaDAOImpl` convierte las filas de la tabla en la subclase indicada por `tipo_joya`. El filtro trabaja sobre la lista cargada en JavaFX y respeta la ordenación de la tabla.

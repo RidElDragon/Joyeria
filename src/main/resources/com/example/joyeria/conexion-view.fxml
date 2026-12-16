@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.example.joyeria.controller.ConexionController"
+      stylesheets="@conexion.css" styleClass="conexion" prefWidth="440">
+    <HBox alignment="CENTER_LEFT" spacing="16" styleClass="cabecera">
+        <Pane minWidth="44" minHeight="40" maxWidth="44" maxHeight="40" mouseTransparent="true">
+            <Polygon points="1,14, 11,3, 33,3, 43,14, 22,37" />
+            <Polyline points="1,14, 43,14" />
+            <Polyline points="11,3, 14,14, 22,37, 30,14, 33,3" />
+            <Polyline points="14,14, 22,3, 30,14" />
+        </Pane>
+        <VBox spacing="3">
+            <Label text="Inventario de joyería" styleClass="titulo"/>
+            <Label text="Acceso con tu cuenta de Oracle" styleClass="subtitulo"/>
+        </VBox>
+    </HBox>
+    <VBox spacing="15" styleClass="formulario">
+        <VBox fx:id="campos" spacing="12">
+            <VBox spacing="6">
+                <Label text="Usuario"/>
+                <TextField fx:id="txtUsuario" accessibleText="Usuario de Oracle" promptText="Tu usuario de Oracle"/>
+            </VBox>
+            <VBox spacing="6">
+                <Label text="Contraseña"/>
+                <PasswordField fx:id="txtClave" accessibleText="Contraseña de Oracle" promptText="Tu contraseña de Oracle"/>
+            </VBox>
+            <TitledPane fx:id="configuracion" text="Configuración de Oracle" expanded="false" animated="false">
+                <VBox spacing="12">
+                    <HBox spacing="12">
+                        <VBox spacing="5" HBox.hgrow="ALWAYS">
+                            <Label text="Servidor"/>
+                            <TextField fx:id="txtServidor" accessibleText="Servidor" text="localhost"/>
+                        </VBox>
+                        <VBox spacing="5" prefWidth="88">
+                            <Label text="Puerto"/>
+                            <TextField fx:id="txtPuerto" accessibleText="Puerto" text="1521"/>
+                        </VBox>
+                    </HBox>
+                    <VBox spacing="5">
+                        <Label text="Nombre del servicio"/>
+                        <TextField fx:id="txtServicio" accessibleText="Nombre del servicio" text="XEPDB1"/>
+                        <Label text="Servicios habituales · XE (XEPDB1) y Free (FREEPDB1)"
+                               wrapText="true" styleClass="ayuda"/>
+                    </VBox>
+                </VBox>
+            </TitledPane>
+        </VBox>
+        <Label fx:id="lblError" wrapText="true" maxWidth="Infinity" styleClass="error"
+               visible="false" managed="false"/>
+        <Button fx:id="btnConectar" text="Conectar" defaultButton="true" onAction="#onConectar" maxWidth="Infinity"/>
+    </VBox>
+</VBox>

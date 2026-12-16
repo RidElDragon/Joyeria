@@ -2,6 +2,7 @@ package com.example.joyeria.repository;
 
 import com.example.joyeria.dao.JoyaDAO;
 import com.example.joyeria.dao.JoyaDAOImpl;
+import com.example.joyeria.db.DBConnection;
 import com.example.joyeria.exception.JoyaException;
 import com.example.joyeria.model.Joya;
 
@@ -17,6 +18,10 @@ public class JoyaRepositoryImpl implements JoyaRepository {
 
     public JoyaRepositoryImpl(JoyaDAO joyaDAO) {
         this.joyaDAO = joyaDAO;
+    }
+
+    public static JoyaRepositoryImpl paraConexion(DBConnection conexion) {
+        return new JoyaRepositoryImpl(new JoyaDAOImpl(conexion));
     }
 
     @Override

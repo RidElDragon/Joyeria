@@ -1,5 +1,6 @@
 package com.example.joyeria;
 
+import com.example.joyeria.controller.ConexionController;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -10,10 +11,13 @@ import java.io.IOException;
 public class HelloApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(HelloApplication.class.getResource("joya-view.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 1180, 760);
-        stage.setTitle("Inventario de joyería | Gestión de piezas");
-        stage.setScene(scene);
+        FXMLLoader loader = new FXMLLoader(HelloApplication.class.getResource("conexion-view.fxml"));
+        stage.setScene(new Scene(loader.load()));
+        stage.setTitle("Joyería | Conexión a Oracle");
+        stage.setResizable(false);
         stage.show();
+
+        ConexionController controller = loader.getController();
+        controller.iniciar(stage);
     }
 }

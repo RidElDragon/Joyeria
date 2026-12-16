@@ -1,0 +1,71 @@
+.conexion {
+    -fx-font-size: 14px;
+    -fx-background-color: white;
+    -fx-text-background-color: #1c383c;
+    -fx-accent: #12635c;
+}
+.cabecera {
+    -fx-padding: 21 30;
+    -fx-background-color: #163b3e;
+}
+.cabecera Polygon, .cabecera Polyline {
+    -fx-fill: transparent;
+    -fx-stroke: #edce8e;
+    -fx-stroke-width: 1.6;
+    -fx-stroke-line-join: round;
+}
+.cabecera .titulo {
+    -fx-font-size: 23px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+.cabecera .subtitulo {
+    -fx-text-fill: #cfe3de;
+}
+.formulario {
+    -fx-padding: 21 30 23 30;
+}
+.text-field {
+    -fx-background-color: white;
+    -fx-border-color: #aabdbd;
+    -fx-border-radius: 5;
+    -fx-padding: 8 11;
+    -fx-prompt-text-fill: #687b7f;
+}
+.text-field:focused {
+    -fx-border-color: #12635c;
+    -fx-effect: dropshadow(gaussian, #12635c35, 4, 0.5, 0, 0);
+}
+.titled-pane > .title, .titled-pane > .content {
+    -fx-background-color: #f0f6f5;
+    -fx-border-color: transparent;
+    -fx-padding: 11 13;
+}
+.titled-pane > .title {
+    -fx-cursor: hand;
+}
+.ayuda {
+    -fx-font-size: 12px;
+    -fx-text-fill: #496366;
+}
+.error {
+    -fx-text-fill: #962f23;
+    -fx-background-color: #fff0ed;
+    -fx-background-radius: 5;
+    -fx-padding: 10 12;
+}
+.button {
+    -fx-cursor: hand;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 11;
+    -fx-background-radius: 6;
+    -fx-background-color: #12635c;
+}
+.button:hover {
+    -fx-background-color: #0c504b;
+}
+.button:focused {
+    -fx-border-color: #edce8e;
+    -fx-border-radius: 6;
+}

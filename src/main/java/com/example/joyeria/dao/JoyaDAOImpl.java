@@ -36,6 +36,16 @@ public class JoyaDAOImpl implements JoyaDAO {
             "SELECT id, tipo_joya, tiene_certificado, descripcion, anio_elaboracion, peso_gramos, " +
                     "es_de_compromiso, material, tiene_dije, largo, tipo_cierre, ajustable, cantidad_eslabones, longitud_cm FROM joya ORDER BY id";
 
+    private final DBConnection conexion;
+
+    public JoyaDAOImpl() {
+        this(DBConnection.desdeEntorno());
+    }
+
+    public JoyaDAOImpl(DBConnection conexion) {
+        this.conexion = conexion;
+    }
+
     @Override
     public void crear(Joya joya) throws JoyaException {
         validarNoNula(joya);
@@ -43,7 +53,7 @@ public class JoyaDAOImpl implements JoyaDAO {
             throw new JoyaException("Ya existe una joya con el ID " + joya.getId() + ".");
         }
 
-        try (Connection conn = DBConnection.getConnection();
+        try (Connection conn = conexion.abrir();
              PreparedStatement ps = conn.prepareStatement(SQL_INSERT)) {
             ps.setLong(1, joya.getId());
             ps.setString(2, joya.getTipo());
@@ -61,7 +71,7 @@ public class JoyaDAOImpl implements JoyaDAO {
     @Override
     public void actualizar(Joya joya) throws JoyaException {
         validarNoNula(joya);
-        try (Connection conn = DBConnection.getConnection();
+        try (Connection conn = conexion.abrir();
              PreparedStatement ps = conn.prepareStatement(SQL_UPDATE)) {
             ps.setString(1, joya.getTipo());
             ps.setInt(2, Boolean.TRUE.equals(joya.getTieneCertificado()) ? 1 : 0);
@@ -83,7 +93,7 @@ public class JoyaDAOImpl implements JoyaDAO {
     @Override
     public void eliminarPorId(Long id) throws JoyaException {
         validarId(id);
-        try (Connection conn = DBConnection.getConnection();
+        try (Connection conn = conexion.abrir();
              PreparedStatement ps = conn.prepareStatement(SQL_DELETE)) {
             ps.setLong(1, id);
             int filas = ps.executeUpdate();
@@ -98,7 +108,7 @@ public class JoyaDAOImpl implements JoyaDAO {
     @Override
     public Optional<Joya> mostrarPorId(Long id) throws JoyaException {
         validarId(id);
-        try (Connection conn = DBConnection.getConnection();
+        try (Connection conn = conexion.abrir();
              PreparedStatement ps = conn.prepareStatement(SQL_SELECT_BY_ID)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -115,7 +125,7 @@ public class JoyaDAOImpl implements JoyaDAO {
     @Override
     public List<Joya> listar() throws JoyaException {
         List<Joya> joyas = new ArrayList<>();
-        try (Connection conn = DBConnection.getConnection();
+        try (Connection conn = conexion.abrir();
              PreparedStatement ps = conn.prepareStatement(SQL_SELECT_ALL);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
