@@ -6,6 +6,7 @@ import com.example.joyeria.model.Collar;
 import com.example.joyeria.model.Joya;
 import com.example.joyeria.repository.JoyaRepository;
 import com.example.joyeria.repository.JoyaRepositoryImpl;
+import javafx.concurrent.Task;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleLongProperty;
@@ -27,17 +28,24 @@ import com.example.joyeria.model.Pulsera;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 
 public class JoyaController {
     private static final double VALOR_GRAMO = 65000.0;
 
     private final JoyaRepository joyaRepository;
     private final ObservableList<Joya> joyas = FXCollections.observableArrayList();
+    private boolean cargarAlIniciar;
 
+    @FXML private VBox contenidoInventario;
+    @FXML private Label lblOperacion;
     @FXML private HBox camposPulsera;
     @FXML private TextField txtCierre;
     @FXML private ComboBox<String> cmbAjustable;
@@ -88,7 +96,7 @@ public class JoyaController {
 
     public JoyaController() {
         this(new JoyaRepositoryImpl(), List.of());
-        cargarJoyas();
+        cargarAlIniciar = true;
     }
 
     public JoyaController(JoyaRepository joyaRepository, List<Joya> inventario) {
@@ -103,6 +111,9 @@ public class JoyaController {
         configurarSeleccionTabla();
         configurarTipo();
         limpiarFormulario();
+        if (cargarAlIniciar) {
+            ejecutar(joyaRepository::listar, joyas::setAll, "Error al listar");
+        }
     }
 
     private void configurarCombos() {
@@ -201,14 +212,10 @@ public class JoyaController {
     private void onCrear() {
         try {
             Joya joya = construirJoyaDesdeFormulario();
-            joyaRepository.crear(joya);
-            mostrarInfo("Éxito", "La joya fue creada correctamente.");
-            cargarJoyas();
-            limpiarFormulario();
+            ejecutarCambio(() -> joyaRepository.crear(joya), () -> guardarEnTabla(joya),
+                    null, "La joya fue creada correctamente.", "No se pudo crear");
         } catch (JoyaException e) {
             mostrarError("No se pudo crear", e.getMessage());
-        } catch (Exception e) {
-            mostrarError("Error inesperado", "Ocurrió un error al crear la joya: " + e.getMessage());
         }
     }
 
@@ -227,14 +234,10 @@ public class JoyaController {
             if (!seleccionada.getId().equals(joya.getId())) {
                 throw new JoyaException("No se puede cambiar el ID al actualizar. Use el ID original o cree un nuevo registro.");
             }
-            joyaRepository.actualizar(joya);
-            mostrarInfo("Éxito", "La joya fue actualizada correctamente.");
-            cargarJoyas();
-            seleccionarPorId(joya.getId());
+            ejecutarCambio(() -> joyaRepository.actualizar(joya), () -> guardarEnTabla(joya),
+                    joya.getId(), "La joya fue actualizada correctamente.", "No se pudo actualizar");
         } catch (JoyaException e) {
             mostrarError("No se pudo actualizar", e.getMessage());
-        } catch (Exception e) {
-            mostrarError("Error inesperado", "Ocurrió un error al actualizar la joya: " + e.getMessage());
         }
     }
 
@@ -248,35 +251,29 @@ public class JoyaController {
         if (!confirmar("Confirmar eliminación", "¿Está seguro de eliminar la joya con ID " + seleccionada.getId() + "?\nEsta acción no se puede deshacer.")) {
             return;
         }
-        try {
-            joyaRepository.eliminarPorId(seleccionada.getId());
-            mostrarInfo("Éxito", "La joya fue eliminada correctamente.");
-            cargarJoyas();
-            limpiarFormulario();
-        } catch (JoyaException e) {
-            mostrarError("No se pudo eliminar", e.getMessage());
-        } catch (Exception e) {
-            mostrarError("Error inesperado", "Ocurrió un error al eliminar la joya: " + e.getMessage());
-        }
+        Long id = seleccionada.getId();
+        ejecutarCambio(() -> joyaRepository.eliminarPorId(id),
+                () -> joyas.removeIf(joya -> id.equals(joya.getId())),
+                null, "La joya fue eliminada correctamente.", "No se pudo eliminar");
     }
 
     @FXML
     private void onBuscarPorId() {
+        tblJoyas.getSelectionModel().clearSelection();
         try {
             Long id = parseLong(txtId.getText(), "ID");
-            Optional<Joya> encontrada = joyaRepository.mostrarPorId(id);
-            if (encontrada.isPresent()) {
+            ejecutar(() -> joyaRepository.mostrarPorId(id), resultado -> {
+                if (resultado.isEmpty()) {
+                    mostrarAdvertencia("No encontrada", "No existe una joya con el ID " + id + ".");
+                    return;
+                }
                 txtFiltro.clear();
+                guardarEnTabla(resultado.get());
                 seleccionarPorId(id);
-                cargarEnFormulario(encontrada.get());
                 mostrarInfo("Búsqueda", "Joya encontrada y cargada en el formulario.");
-            } else {
-                mostrarAdvertencia("No encontrada", "No existe una joya con el ID " + id + ".");
-            }
+            }, "No se pudo buscar la joya");
         } catch (JoyaException e) {
             mostrarError("Búsqueda inválida", e.getMessage());
-        } catch (Exception e) {
-            mostrarError("Error inesperado", "Ocurrió un error al buscar la joya: " + e.getMessage());
         }
     }
 
@@ -287,8 +284,7 @@ public class JoyaController {
             mostrarAdvertencia("Selección requerida", "Seleccione una fila para consultar.");
             return;
         }
-        try {
-            Optional<Joya> resultado = joyaRepository.mostrarPorId(seleccion.getId());
+        ejecutar(() -> joyaRepository.mostrarPorId(seleccion.getId()), resultado -> {
             if (resultado.isEmpty()) {
                 mostrarAdvertencia("Registro no encontrado", "La joya ya no está en Oracle.");
                 return;
@@ -300,15 +296,19 @@ public class JoyaController {
                     + "\nCertificado: " + (joya.getTieneCertificado() ? "Sí" : "No")
                     + "\nMaterial / largo / cierre: " + obtenerMaterialOLargo(joya)
                     + "\n" + obtenerDetalle(joya));
-        } catch (JoyaException e) {
-            mostrarError("Error al consultar", e.getMessage());
-        }
+        }, "Error al consultar");
     }
 
     @FXML
     private void onListar() {
-        cargarJoyas();
-        mostrarInfo("Listado", "Se cargaron " + joyas.size() + " joya(s).");
+        Joya seleccionada = tblJoyas.getSelectionModel().getSelectedItem();
+        Long id = seleccionada != null ? seleccionada.getId() : null;
+        ejecutar(joyaRepository::listar, listado -> {
+            tblJoyas.getSelectionModel().clearSelection();
+            joyas.setAll(listado);
+            if (id != null) seleccionarPorId(id);
+            mostrarInfo("Listado", "Se cargaron " + listado.size() + " joya(s).");
+        }, "Error al listar");
     }
 
     @FXML
@@ -316,12 +316,84 @@ public class JoyaController {
         limpiarFormulario();
     }
 
-    private void cargarJoyas() {
-        try {
-            joyas.setAll(joyaRepository.listar());
-        } catch (JoyaException e) {
-            mostrarError("Error al listar", e.getMessage());
+    @FunctionalInterface
+    private interface Cambio {
+        void guardar() throws JoyaException;
+    }
+
+    private record ResultadoCambio(List<Joya> listado, JoyaException errorListado) {}
+
+    private void ejecutarCambio(Cambio cambio, Runnable actualizarFila, Long id,
+                                 String exito, String tituloError) {
+        ejecutar(() -> {
+            cambio.guardar();
+            try {
+                return new ResultadoCambio(joyaRepository.listar(), null);
+            } catch (JoyaException e) {
+                return new ResultadoCambio(List.of(), e);
+            }
+        }, resultado -> {
+            tblJoyas.getSelectionModel().clearSelection();
+            if (resultado.errorListado() == null) {
+                joyas.setAll(resultado.listado());
+            } else {
+                actualizarFila.run();
+            }
+            if (id == null) limpiarFormulario();
+            else seleccionarPorId(id);
+
+            if (resultado.errorListado() == null) {
+                mostrarInfo("Éxito", exito);
+            } else {
+                mostrarAdvertencia("Listado sin actualizar", exito + "\n"
+                        + "No se pudo recargar el inventario completo. Puedes volver a pulsar Listar.");
+            }
+        }, tituloError);
+    }
+
+    private <T> void ejecutar(Callable<T> trabajo, Consumer<T> exito, String tituloError) {
+        if (contenidoInventario.isDisable()) return;
+        cambiarEstadoOperacion(true);
+        Task<T> tarea = new Task<>() {
+            @Override
+            protected T call() throws Exception {
+                return trabajo.call();
+            }
+        };
+        tarea.setOnSucceeded(event -> {
+            try {
+                exito.accept(tarea.getValue());
+            } finally {
+                cambiarEstadoOperacion(false);
+            }
+        });
+        tarea.setOnFailed(event -> {
+            try {
+                Throwable error = tarea.getException();
+                mostrarError(tituloError, error instanceof JoyaException
+                        ? error.getMessage() : "Ocurrió un error inesperado al completar la operación.");
+            } finally {
+                cambiarEstadoOperacion(false);
+            }
+        });
+        Thread.ofPlatform().daemon().name("inventario-oracle").start(tarea);
+    }
+
+    private void cambiarEstadoOperacion(boolean ocupada) {
+        contenidoInventario.setDisable(ocupada);
+        btnOlvidar.setDisable(ocupada);
+        lblOperacion.setText(ocupada ? "Operación en curso…" : "");
+    }
+
+    private void guardarEnTabla(Joya joya) {
+        for (int i = 0; i < joyas.size(); i++) {
+            if (joyas.get(i).getId().equals(joya.getId())) {
+                joyas.set(i, joya);
+                return;
+            }
         }
+        joyas.add(joya);
+        FXCollections.sort(joyas, Comparator.comparing(Joya::getId));
     }
 
     private Joya construirJoyaDesdeFormulario() throws JoyaException {
@@ -413,13 +485,14 @@ public class JoyaController {
     }
 
     private void seleccionarPorId(Long id) {
-        for (Joya joya : joyas) {
+        for (Joya joya : tblJoyas.getItems()) {
             if (joya.getId().equals(id)) {
                 tblJoyas.getSelectionModel().select(joya);
                 tblJoyas.scrollTo(joya);
                 return;
             }
         }
+        limpiarFormulario();
     }
 
     private Long parseLong(String valor, String campo) throws JoyaException {
