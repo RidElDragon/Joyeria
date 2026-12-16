@@ -23,6 +23,12 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 
+import com.example.joyeria.model.Pulsera;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
+import javafx.scene.layout.HBox;
+
+import java.util.Locale;
 import java.util.Optional;
 
 public class JoyaController {
@@ -31,6 +37,14 @@ public class JoyaController {
     private final JoyaRepository joyaRepository = new JoyaRepositoryImpl();
     private final ObservableList<Joya> joyas = FXCollections.observableArrayList();
 
+    @FXML private HBox camposPulsera;
+    @FXML private TextField txtCierre;
+    @FXML private ComboBox<String> cmbAjustable;
+    @FXML private TextField txtEslabones;
+    @FXML private TextField txtLongitud;
+    @FXML private Button btnConsultar;
+    @FXML private TextField txtFiltro;
+    @FXML private Label lblResultados;
     @FXML private TextField txtId;
     @FXML private TextField txtDescripcion;
     @FXML private TextField txtAnioElaboracion;
@@ -75,7 +89,8 @@ public class JoyaController {
     }
 
     private void configurarCombos() {
-        cmbTipo.setItems(FXCollections.observableArrayList("Anillo", "Collar"));
+        cmbTipo.setItems(FXCollections.observableArrayList("Anillo", "Collar", "Pulsera"));
+        cmbAjustable.setItems(FXCollections.observableArrayList("Sí", "No"));
         cmbMaterial.setItems(FXCollections.observableArrayList(Anillo.MATERIALES));
         cmbLargo.setItems(FXCollections.observableArrayList(Collar.LARGOS));
     }
@@ -92,12 +107,21 @@ public class JoyaController {
         colDetalle.setCellValueFactory(data -> new SimpleStringProperty(obtenerDetalle(data.getValue())));
         colValorEstimado.setCellValueFactory(data ->
                 new SimpleDoubleProperty(calcularValorEstimado(data.getValue().getPesoGramos())));
-        tblJoyas.setItems(joyas);
+        FilteredList<Joya> filtradas = new FilteredList<>(joyas);
+        txtFiltro.textProperty().addListener((obs, anterior, texto) -> {
+            String filtro = texto.trim().toLowerCase(Locale.ROOT);
+            filtradas.setPredicate(joya -> joya.getDescripcion().toLowerCase(Locale.ROOT).contains(filtro));
+        });
+        SortedList<Joya> ordenadas = new SortedList<>(filtradas);
+        ordenadas.comparatorProperty().bind(tblJoyas.comparatorProperty());
+        tblJoyas.setItems(ordenadas);
+        lblResultados.textProperty().bind(javafx.beans.binding.Bindings.size(filtradas).asString("%d piezas visibles"));
     }
 
     private void configurarSeleccionTabla() {
         tblJoyas.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
             boolean haySeleccion = newValue != null;
+            btnConsultar.setDisable(!haySeleccion);
             btnActualizar.setDisable(!haySeleccion);
             btnEliminar.setDisable(!haySeleccion);
             if (haySeleccion) {
@@ -113,6 +137,16 @@ public class JoyaController {
     private void actualizarCamposPorTipo(String tipo) {
         boolean esAnillo = "Anillo".equals(tipo);
         boolean esCollar = "Collar".equals(tipo);
+
+        boolean esPulsera = "Pulsera".equals(tipo);
+        camposPulsera.setVisible(esPulsera);
+        camposPulsera.setManaged(esPulsera);
+        if (!esPulsera) {
+            txtCierre.clear();
+            txtEslabones.clear();
+            txtLongitud.clear();
+            cmbAjustable.setValue(null);
+        }
 
         cmbMaterial.setVisible(esAnillo);
         cmbMaterial.setManaged(esAnillo);
@@ -215,8 +249,9 @@ public class JoyaController {
             Long id = parseLong(txtId.getText(), "ID");
             Optional<Joya> encontrada = joyaRepository.mostrarPorId(id);
             if (encontrada.isPresent()) {
-                cargarEnFormulario(encontrada.get());
+                txtFiltro.clear();
                 seleccionarPorId(id);
+                cargarEnFormulario(encontrada.get());
                 mostrarInfo("Búsqueda", "Joya encontrada y cargada en el formulario.");
             } else {
                 mostrarAdvertencia("No encontrada", "No existe una joya con el ID " + id + ".");
@@ -225,6 +260,31 @@ public class JoyaController {
             mostrarError("Búsqueda inválida", e.getMessage());
         } catch (Exception e) {
             mostrarError("Error inesperado", "Ocurrió un error al buscar la joya: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    private void onConsultarSeleccion() {
+        Joya seleccion = tblJoyas.getSelectionModel().getSelectedItem();
+        if (seleccion == null) {
+            mostrarAdvertencia("Selección requerida", "Seleccione una fila para consultar.");
+            return;
+        }
+        try {
+            Optional<Joya> resultado = joyaRepository.mostrarPorId(seleccion.getId());
+            if (resultado.isEmpty()) {
+                mostrarAdvertencia("Registro no encontrado", "La joya ya no está en Oracle.");
+                return;
+            }
+            Joya joya = resultado.get();
+            mostrarInfo("Detalle desde Oracle", joya.getTipo() + " · ID " + joya.getId()
+                    + "\nDescripción: " + joya.getDescripcion()
+                    + "\nAño: " + joya.getAnioElaboracion() + "\nPeso: " + joya.getPesoGramos() + " g"
+                    + "\nCertificado: " + (joya.getTieneCertificado() ? "Sí" : "No")
+                    + "\nMaterial / largo / cierre: " + obtenerMaterialOLargo(joya)
+                    + "\n" + obtenerDetalle(joya));
+        } catch (JoyaException e) {
+            mostrarError("Error al consultar", e.getMessage());
         }
     }
 
@@ -271,6 +331,20 @@ public class JoyaController {
             return new Collar(id, tieneCertificado, descripcion, anio, peso, tieneDije, largo);
         }
 
+        if ("Pulsera".equals(tipo)) {
+            String cierre = txtCierre.getText().trim();
+            if (cierre.isEmpty() || cierre.length() > 40) {
+                throw new JoyaException("Escriba un tipo de cierre de 1 a 40 caracteres.");
+            }
+            if (cmbAjustable.getValue() == null) {
+                throw new JoyaException("Seleccione Sí o No en Ajustable.");
+            }
+            int eslabones = parseInteger(txtEslabones.getText(), "Eslabones");
+            double longitud = parseDouble(txtLongitud.getText(), "Longitud");
+            return new Pulsera(id, tieneCertificado, descripcion, anio, peso, cierre,
+                    "Sí".equals(cmbAjustable.getValue()), eslabones, longitud);
+        }
+
         throw new JoyaException("El tipo de joya seleccionado no es válido.");
     }
 
@@ -294,6 +368,12 @@ public class JoyaController {
             cmbLargo.setValue(collar.getLargo());
             chkEsDeCompromiso.setSelected(false);
             cmbMaterial.setValue(null);
+        } else if (joya instanceof Pulsera) {
+            Pulsera pulsera = (Pulsera) joya;
+            txtCierre.setText(pulsera.getTipoCierre());
+            cmbAjustable.setValue(pulsera.getAjustable() ? "Sí" : "No");
+            txtEslabones.setText(pulsera.getCantidadEslabones().toString());
+            txtLongitud.setText(pulsera.getLongitudCm().toString());
         }
         actualizarCamposPorTipo(joya.getTipo());
     }
@@ -380,6 +460,9 @@ public class JoyaController {
         if (joya instanceof Collar) {
             return ((Collar) joya).getLargo();
         }
+        if (joya instanceof Pulsera) {
+            return ((Pulsera) joya).getTipoCierre();
+        }
         return "";
     }
 
@@ -389,6 +472,11 @@ public class JoyaController {
         }
         if (joya instanceof Collar) {
             return Boolean.TRUE.equals(((Collar) joya).getTieneDije()) ? "Dije: Sí" : "Dije: No";
+        }
+        if (joya instanceof Pulsera) {
+            Pulsera pulsera = (Pulsera) joya;
+            return pulsera.getCantidadEslabones() + " eslabones · " + pulsera.getLongitudCm()
+                    + " cm · Ajustable: " + (pulsera.getAjustable() ? "Sí" : "No");
         }
         return "";
     }

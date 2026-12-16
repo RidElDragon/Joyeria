@@ -11,7 +11,7 @@
                 <Insets top="15" right="15" bottom="10" left="15"/>
             </padding>
             <Label text="Gestión de Joyería" style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
-            <Label text="Registra anillos y collares. Selecciona una fila para cargar, actualizar o eliminar."/>
+            <Label text="Registra anillos, collares y pulseras. Selecciona una fila para cargar, actualizar o eliminar."/>
         </VBox>
     </top>
 
@@ -59,17 +59,32 @@
                 <Label fx:id="lblDije" text="Dije (Collar):" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
                 <CheckBox fx:id="chkTieneDije" text="Tiene dije" GridPane.rowIndex="4" GridPane.columnIndex="3"/>
             </GridPane>
+            <HBox fx:id="camposPulsera" spacing="8" alignment="CENTER_LEFT">
+                <Label text="Tipo de cierre"/>
+                <TextField fx:id="txtCierre" prefColumnCount="12"/>
+                <Label text="Ajustable"/>
+                <ComboBox fx:id="cmbAjustable" promptText="Seleccione"/>
+                <Label text="Eslabones"/>
+                <TextField fx:id="txtEslabones" prefColumnCount="6"/>
+                <Label text="Longitud (cm)"/>
+                <TextField fx:id="txtLongitud" prefColumnCount="6"/>
+            </HBox>
 
             <HBox spacing="10">
                 <Button text="Crear" onAction="#onCrear" prefWidth="110"/>
                 <Button fx:id="btnActualizar" text="Actualizar" onAction="#onActualizar" prefWidth="110" disable="true"/>
                 <Button fx:id="btnEliminar" text="Eliminar" onAction="#onEliminar" prefWidth="110" disable="true"/>
                 <Button text="Buscar por ID" onAction="#onBuscarPorId" prefWidth="110"/>
+                <Button fx:id="btnConsultar" text="Consultar selección" onAction="#onConsultarSeleccion" disable="true"/>
                 <Button text="Listar" onAction="#onListar" prefWidth="110"/>
                 <Button fx:id="btnLimpiar" text="Limpiar" onAction="#onLimpiar" prefWidth="110"/>
             </HBox>
 
-            <Label text="Listado de joyas (Anillos y Collares)" style="-fx-font-weight: bold;"/>
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Label text="Filtrar por descripción"/>
+                <TextField fx:id="txtFiltro" promptText="Ej. plata"/>
+                <Label fx:id="lblResultados"/>
+            </HBox>
 
             <TableView fx:id="tblJoyas" prefHeight="320.0" VBox.vgrow="ALWAYS">
                 <columns>
@@ -79,7 +94,7 @@
                     <TableColumn fx:id="colCertificado" text="Certificado" prefWidth="90"/>
                     <TableColumn fx:id="colAnio" text="Año" prefWidth="70"/>
                     <TableColumn fx:id="colPeso" text="Peso (g)" prefWidth="90"/>
-                    <TableColumn fx:id="colMaterialLargo" text="Material / Largo" prefWidth="130"/>
+                    <TableColumn fx:id="colMaterialLargo" text="Material / Largo / Cierre" prefWidth="130"/>
                     <TableColumn fx:id="colDetalle" text="Detalle" prefWidth="130"/>
                     <TableColumn fx:id="colValorEstimado" text="Valor Estimado" prefWidth="140"/>
                 </columns>

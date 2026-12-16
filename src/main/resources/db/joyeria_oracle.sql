@@ -1,23 +1,5 @@
--- Script Oracle para Caso 14: Joyería
--- Crea usuario/esquema (opcional) y tabla para persistir Anillo y Collar en una sola tabla.
-
--- EJECUTAR COMO DBA (por ejemplo SYSTEM) SI DESEA CREAR USUARIO:
--- Ajuste la ruta del datafile según su instalación/Docker.
--- CREATE USER joyeria IDENTIFIED BY joyeria;
--- GRANT CONNECT, RESOURCE TO joyeria;
--- ALTER USER joyeria QUOTA UNLIMITED ON USERS;
-
--- Conectado como usuario joyeria (o el esquema que use la app):
-BEGIN
-    EXECUTE IMMEDIATE 'DROP TABLE joya PURGE';
-EXCEPTION
-    WHEN OTHERS THEN
-        IF SQLCODE != -942 THEN
-            RAISE;
-        END IF;
-END;
-/
-
+-- Instalación inicial en un esquema vacío (SQL*Plus o SQLcl).
+WHENEVER SQLERROR EXIT SQL.SQLCODE
 CREATE TABLE joya (
     id NUMBER(19) PRIMARY KEY,
     tipo_joya VARCHAR2(20) NOT NULL,
@@ -52,3 +34,5 @@ INSERT INTO joya (id, tipo_joya, tiene_certificado, descripcion, anio_elaboracio
 VALUES (2, 'Collar', 0, 'Collar de plata con dije', 2021, 15.20, NULL, NULL, 1, 'Medio');
 
 COMMIT;
+
+@@agregar_pulseras.sql

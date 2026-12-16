@@ -11,8 +11,8 @@ public class HelloApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(HelloApplication.class.getResource("joya-view.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 1100, 700);
-        stage.setTitle("Joyería - Gestión de Joyas");
+        Scene scene = new Scene(fxmlLoader.load(), 1180, 760);
+        stage.setTitle("Inventario de joyería | Gestión de piezas");
         stage.setScene(scene);
         stage.show();
     }

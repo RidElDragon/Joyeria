@@ -5,6 +5,7 @@ import com.example.joyeria.exception.JoyaException;
 import com.example.joyeria.model.Anillo;
 import com.example.joyeria.model.Collar;
 import com.example.joyeria.model.Joya;
+import com.example.joyeria.model.Pulsera;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -19,21 +20,21 @@ public class JoyaDAOImpl implements JoyaDAO {
 
     private static final String SQL_INSERT =
             "INSERT INTO joya (id, tipo_joya, tiene_certificado, descripcion, anio_elaboracion, peso_gramos, " +
-                    "es_de_compromiso, material, tiene_dije, largo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    "es_de_compromiso, material, tiene_dije, largo, tipo_cierre, ajustable, cantidad_eslabones, longitud_cm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String SQL_UPDATE =
             "UPDATE joya SET tipo_joya = ?, tiene_certificado = ?, descripcion = ?, anio_elaboracion = ?, " +
-                    "peso_gramos = ?, es_de_compromiso = ?, material = ?, tiene_dije = ?, largo = ? WHERE id = ?";
+                    "peso_gramos = ?, es_de_compromiso = ?, material = ?, tiene_dije = ?, largo = ?, tipo_cierre = ?, ajustable = ?, cantidad_eslabones = ?, longitud_cm = ? WHERE id = ?";
 
     private static final String SQL_DELETE = "DELETE FROM joya WHERE id = ?";
 
     private static final String SQL_SELECT_BY_ID =
             "SELECT id, tipo_joya, tiene_certificado, descripcion, anio_elaboracion, peso_gramos, " +
-                    "es_de_compromiso, material, tiene_dije, largo FROM joya WHERE id = ?";
+                    "es_de_compromiso, material, tiene_dije, largo, tipo_cierre, ajustable, cantidad_eslabones, longitud_cm FROM joya WHERE id = ?";
 
     private static final String SQL_SELECT_ALL =
             "SELECT id, tipo_joya, tiene_certificado, descripcion, anio_elaboracion, peso_gramos, " +
-                    "es_de_compromiso, material, tiene_dije, largo FROM joya ORDER BY id";
+                    "es_de_compromiso, material, tiene_dije, largo, tipo_cierre, ajustable, cantidad_eslabones, longitud_cm FROM joya ORDER BY id";
 
     @Override
     public void crear(Joya joya) throws JoyaException {
@@ -50,7 +51,7 @@ public class JoyaDAOImpl implements JoyaDAO {
             ps.setString(4, joya.getDescripcion());
             ps.setInt(5, joya.getAnioElaboracion());
             ps.setDouble(6, joya.getPesoGramos());
-            setCamposEspecificos(ps, joya);
+            setCamposEspecificos(ps, joya, 7);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new JoyaException("Error al crear la joya en la base de datos.", e);
@@ -67,8 +68,8 @@ public class JoyaDAOImpl implements JoyaDAO {
             ps.setString(3, joya.getDescripcion());
             ps.setInt(4, joya.getAnioElaboracion());
             ps.setDouble(5, joya.getPesoGramos());
-            setCamposEspecificosUpdate(ps, joya);
-            ps.setLong(10, joya.getId());
+            setCamposEspecificos(ps, joya, 6);
+            ps.setLong(14, joya.getId());
 
             int filas = ps.executeUpdate();
             if (filas == 0) {
@@ -126,38 +127,26 @@ public class JoyaDAOImpl implements JoyaDAO {
         }
     }
 
-    private void setCamposEspecificos(PreparedStatement ps, Joya joya) throws SQLException {
-        if (joya instanceof Anillo) {
-            Anillo anillo = (Anillo) joya;
-            ps.setInt(7, Boolean.TRUE.equals(anillo.getEsDeCompromiso()) ? 1 : 0);
-            ps.setString(8, anillo.getMaterial());
-            ps.setNull(9, Types.NUMERIC);
-            ps.setNull(10, Types.VARCHAR);
-        } else if (joya instanceof Collar) {
-            Collar collar = (Collar) joya;
-            ps.setNull(7, Types.NUMERIC);
-            ps.setNull(8, Types.VARCHAR);
-            ps.setInt(9, Boolean.TRUE.equals(collar.getTieneDije()) ? 1 : 0);
-            ps.setString(10, collar.getLargo());
-        } else {
-            throw new SQLException("Tipo de joya no soportado.");
+    private void setCamposEspecificos(PreparedStatement ps, Joya joya, int inicio) throws SQLException {
+        int[] tipos = {Types.NUMERIC, Types.VARCHAR, Types.NUMERIC, Types.VARCHAR,
+                Types.VARCHAR, Types.NUMERIC, Types.NUMERIC, Types.NUMERIC};
+        for (int i = 0; i < tipos.length; i++) {
+            ps.setNull(inicio + i, tipos[i]);
         }
-    }
-
-    private void setCamposEspecificosUpdate(PreparedStatement ps, Joya joya) throws SQLException {
-        // order for update: ..., es_de_compromiso=?, material=?, tiene_dije=?, largo=? WHERE id=?
         if (joya instanceof Anillo) {
             Anillo anillo = (Anillo) joya;
-            ps.setInt(6, Boolean.TRUE.equals(anillo.getEsDeCompromiso()) ? 1 : 0);
-            ps.setString(7, anillo.getMaterial());
-            ps.setNull(8, Types.NUMERIC);
-            ps.setNull(9, Types.VARCHAR);
+            ps.setInt(inicio, anillo.getEsDeCompromiso() ? 1 : 0);
+            ps.setString(inicio + 1, anillo.getMaterial());
         } else if (joya instanceof Collar) {
             Collar collar = (Collar) joya;
-            ps.setNull(6, Types.NUMERIC);
-            ps.setNull(7, Types.VARCHAR);
-            ps.setInt(8, Boolean.TRUE.equals(collar.getTieneDije()) ? 1 : 0);
-            ps.setString(9, collar.getLargo());
+            ps.setInt(inicio + 2, collar.getTieneDije() ? 1 : 0);
+            ps.setString(inicio + 3, collar.getLargo());
+        } else if (joya instanceof Pulsera) {
+            Pulsera pulsera = (Pulsera) joya;
+            ps.setString(inicio + 4, pulsera.getTipoCierre());
+            ps.setInt(inicio + 5, pulsera.getAjustable() ? 1 : 0);
+            ps.setInt(inicio + 6, pulsera.getCantidadEslabones());
+            ps.setDouble(inicio + 7, pulsera.getLongitudCm());
         } else {
             throw new SQLException("Tipo de joya no soportado.");
         }
@@ -180,6 +169,11 @@ public class JoyaDAOImpl implements JoyaDAO {
             Boolean tieneDije = rs.getObject("tiene_dije") != null && rs.getInt("tiene_dije") == 1;
             String largo = rs.getString("largo");
             return new Collar(id, tieneCertificado, descripcion, anioElaboracion, pesoGramos, tieneDije, largo);
+        }
+        if ("Pulsera".equalsIgnoreCase(tipo)) {
+            return new Pulsera(id, tieneCertificado, descripcion, anioElaboracion, pesoGramos,
+                    rs.getString("tipo_cierre"), rs.getInt("ajustable") == 1,
+                    rs.getInt("cantidad_eslabones"), rs.getDouble("longitud_cm"));
         }
         throw new JoyaException("Tipo de joya desconocido en la base de datos: " + tipo);
     }

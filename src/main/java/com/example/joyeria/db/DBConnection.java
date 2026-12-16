@@ -15,9 +15,9 @@ public final class DBConnection {
     }
 
     public static Connection getConnection() throws JoyaException {
-        String url = System.getProperty("db.url", DEFAULT_URL);
-        String user = System.getProperty("db.user", DEFAULT_USER);
-        String password = System.getProperty("db.password", DEFAULT_PASSWORD);
+        String url = System.getProperty("db.url", System.getenv().getOrDefault("JOYERIA_DB_URL", DEFAULT_URL));
+        String user = System.getProperty("db.user", System.getenv().getOrDefault("JOYERIA_DB_USER", DEFAULT_USER));
+        String password = System.getProperty("db.password", System.getenv().getOrDefault("JOYERIA_DB_PASSWORD", DEFAULT_PASSWORD));
 
         try {
             return DriverManager.getConnection(url, user, password);
