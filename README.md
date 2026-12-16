@@ -9,10 +9,20 @@ Se necesita un JDK 21 con `java` y `javac` disponibles, un escritorio gráfico y
 ## Abrir Joyería en el computador de la sala
 
 1. En IntelliJ, usa **Clone Repository** con `https://github.com/RidElDragon/Joyeria.git`. Si el repositorio es privado, inicia sesión con una cuenta autorizada. Espera a que Maven termine de importar las dependencias.
-2. En **Run → Edit Configurations → + → Maven**, elige la carpeta del proyecto, escribe `javafx:run` en **Run** y selecciona JDK 21. Ejecuta la configuración. También puedes usar `./mvnw javafx:run` en Linux o `.\mvnw.cmd javafx:run` en Windows.
-3. En la ventana de Joyería, escribe tu **usuario y contraseña de Oracle** y pulsa **Conectar**. El usuario sugerido es `joyeria`. Reemplázalo por tu cuenta de la sala.
-4. El destino inicial es `localhost`, puerto `1521`, servicio `XEPDB1`. Para cambiarlo abre **Configuración de Oracle** y copia los campos **Hostname**, **Port** y **Service name** de las propiedades de tu conexión en SQL Developer. Usa `FREEPDB1` para la instalación local de Oracle Free descrita abajo. Las credenciales escritas en la ventana se usan solo durante la ejecución.
-5. Al conectarse, la aplicación consulta la tabla `JOYA` y abre el inventario. Si aparece un error, puedes corregir los campos y reintentar en la misma ventana.
+2. Abre `Launcher.java` y pulsa **▶** junto a `main`. También puedes ejecutar el objetivo Maven `javafx:run` desde IntelliJ o usar `./mvnw javafx:run` en Linux y `.\mvnw.cmd javafx:run` en Windows. Compilar por sí solo no abre la aplicación.
+3. Escribe tu **usuario y contraseña de Oracle**. Reemplaza el usuario sugerido `joyeria` por tu cuenta de la sala.
+4. El destino inicial es `localhost`, puerto `1521`, servicio `XEPDB1`. Para cambiarlo abre **Configuración de Oracle** y copia los campos **Hostname**, **Port** y **Service name** de las propiedades de tu conexión en SQL Developer. Usa `FREEPDB1` para la instalación local de Oracle Free descrita abajo.
+5. Para entrar directamente al inventario en las siguientes ejecuciones, marca **Recordar conexión en este equipo** y pulsa **Conectar**. Puedes dejar la casilla desmarcada para usar tus datos solo durante esta ejecución. Si hay un error, corrige los campos y vuelve a intentarlo.
+
+### Reabrir el inventario y olvidar la conexión
+
+La aplicación solo guarda los datos después de poder consultar la tabla `JOYA`. Al volver a ejecutar el programa recupera la conexión y consulta Oracle de nuevo. Si falla, aparece el formulario para corregir los datos o borrar el acceso. Se recuerda una sola conexión por cuenta del sistema operativo.
+
+**En un equipo compartido**, cualquier persona que use la misma cuenta del sistema podría entrar al inventario. Al terminar, pulsa **Olvidar conexión** en la parte superior derecha y confirma. Volverás al formulario y las piezas seguirán en Oracle. Cerrar la ventana con la X mantiene el acceso guardado.
+
+- En Windows, la aplicación usa DPAPI con la cuenta actual y guarda los datos cifrados en `%USERPROFILE%\.joyeria\conexion.dat`. Maven descarga JNA para acceder a DPAPI.
+- En Linux se necesita `/usr/bin/secret-tool` (paquete `libsecret` en Arch o `libsecret-tools` en Ubuntu) y un llavero desbloqueado compatible con Secret Service. La entrada se llama «Joyería · Conexión a Oracle».
+- Si el almacenamiento protegido no está disponible, puedes conectarte manualmente. El programa avisa si no pudo guardar los datos. Las credenciales quedan fuera del repositorio.
 
 ### Preparar la tabla con SQL Developer
 
@@ -69,9 +79,9 @@ Desde la raíz del proyecto, abre `sqlplus joyeria@//localhost:1521/XEPDB1` e in
 
 Comprueba los datos con `SELECT id, tipo_joya, descripcion FROM joya ORDER BY id;` y cierra el cliente con `EXIT`.
 
-## Conexión automática (opcional)
+## Alternativa con variables de entorno
 
-Al definir las credenciales en el entorno, la aplicación intenta abrir directamente el inventario. Si falla, muestra la ventana de conexión para corregir los datos. En una terminal Bash, dentro de la carpeta del proyecto, configura la misma conexión que usaste para preparar la base. La lectura de la contraseña oculta lo que escribes.
+Puedes omitir esta sección si usas **Recordar conexión en este equipo**. Si proporcionas credenciales completas por propiedades JVM o variables de entorno, tienen prioridad sobre el acceso guardado. **Olvidar conexión** solo borra el acceso que guardaste desde Joyería. En una terminal Bash, dentro de la carpeta del proyecto, configura la misma conexión que usaste para preparar la base. La lectura de la contraseña oculta lo que escribes.
 
 ```bash
 export JOYERIA_DB_URL='jdbc:oracle:thin:@//localhost:1521/XEPDB1'
@@ -92,6 +102,7 @@ Si aparece un error al conectar, prueba el mismo usuario y servicio con SQL*Plus
 1. Crea una pulsera con un ID disponible, descripción «Pulsera de plata», año 2024, peso 12,5 g, cierre «Mosquetón», ajustable «Sí», 18 eslabones y longitud 17,5 cm. Prueba primero con cero eslabones para ver el mensaje de validación. Corrige el dato y guarda.
 2. Escribe «PLATA» en el filtro. La tabla y el contador se actualizan mientras escribes. Vacía el filtro para recuperar el listado completo. Puedes ordenar las filas pulsando una cabecera.
 3. Selecciona la pulsera y cambia el texto del ID en el formulario sin guardar. Pulsa **Consultar selección**. El Controller usa el ID de la fila, el Repository delega en el DAO y el DAO consulta Oracle con un parámetro JDBC. La alerta muestra los datos recuperados.
-4. Vuelve a seleccionar la pieza o búscala por su ID original. Actualiza la longitud, confirma y comprueba el valor con **Consultar selección**. Elimina la pieza de prueba y verifica que la búsqueda manual indique que ya no existe.
+4. Vuelve a seleccionar la pieza o búscala por su ID original. Actualiza la longitud y confirma. Cierra Joyería con la X y vuelve a ejecutarla. Busca el ID y comprueba la longitud con **Consultar selección**. Elimina la pieza de prueba y verifica que la búsqueda manual indique que ya no existe.
+5. Si guardaste la conexión en el computador de la sala, pulsa **Olvidar conexión** y confirma antes de irte.
 
 La vista `conexion-view.fxml` recoge los datos de Oracle. `ConexionController` consulta el inventario en segundo plano y entrega a `JoyaController` el repositorio de la sesión junto con las piezas recuperadas. La vista del inventario está en `joya-view.fxml`. `JoyaController` convierte y valida las entradas del formulario y muestra los errores. Los setters de `Pulsera` también validan las reglas al construir o modificar el objeto. `JoyaDAOImpl` convierte las filas de la tabla en la subclase indicada por `tipo_joya`. El filtro trabaja sobre la lista cargada en JavaFX y respeta la ordenación de la tabla.

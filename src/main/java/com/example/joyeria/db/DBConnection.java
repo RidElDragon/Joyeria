@@ -2,13 +2,20 @@ package com.example.joyeria.db;
 
 import com.example.joyeria.exception.JoyaException;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class DBConnection {
     private static final String DEFAULT_URL = "jdbc:oracle:thin:@//localhost:1521/XEPDB1";
+    private static final Pattern URL_BASICA = Pattern.compile(
+            "jdbc:oracle:thin:@(?://)?([^/]+):(\\d+)/([\\w.$#-]+)");
 
     private final String url;
     private final String usuario;
@@ -47,6 +54,32 @@ public final class DBConnection {
         }
         String url = "jdbc:oracle:thin:@//" + servidor + ":" + numeroPuerto + "/" + servicio;
         return new DBConnection(url, usuario, clave);
+    }
+
+    public Matcher datosUrl() {
+        return URL_BASICA.matcher(url);
+    }
+
+    // Solo se serializa en memoria. ConexionGuardada protege el contenido antes de persistirlo.
+    byte[] serializar() throws IOException {
+        Properties datos = new Properties();
+        datos.setProperty("url", url);
+        datos.setProperty("usuario", usuario);
+        datos.setProperty("clave", clave);
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+        datos.store(salida, null);
+        return salida.toByteArray();
+    }
+
+    static DBConnection recuperar(byte[] contenido) throws IOException, JoyaException {
+        Properties datos = new Properties();
+        datos.load(new ByteArrayInputStream(contenido));
+        Matcher destino = URL_BASICA.matcher(datos.getProperty("url", ""));
+        if (!destino.matches()) {
+            throw new JoyaException("El destino guardado no es válido.");
+        }
+        return desdeFormulario(datos.getProperty("usuario", ""), datos.getProperty("clave", ""),
+                destino.group(1), destino.group(2), destino.group(3));
     }
 
     public String getUrl() {

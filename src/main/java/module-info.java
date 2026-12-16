@@ -3,6 +3,7 @@ module com.example.joyeria {
     requires javafx.fxml;
     requires java.sql;
     requires com.oracle.database.jdbc;
+    requires com.sun.jna.platform;
 
     requires org.controlsfx.controls;
     requires org.kordamp.bootstrapfx.core;

@@ -78,6 +78,13 @@ public class JoyaController {
     @FXML private Button btnActualizar;
     @FXML private Button btnEliminar;
     @FXML private Button btnLimpiar;
+    @FXML private Button btnOlvidar;
+
+    public void habilitarOlvido(Runnable olvidar) {
+        btnOlvidar.setOnAction(event -> olvidar.run());
+        btnOlvidar.setManaged(true);
+        btnOlvidar.setVisible(true);
+    }
 
     public JoyaController() {
         this(new JoyaRepositoryImpl(), List.of());

@@ -5,7 +5,7 @@
     -fx-accent: #12635c;
 }
 .cabecera {
-    -fx-padding: 21 30;
+    -fx-padding: 16 30;
     -fx-background-color: #163b3e;
 }
 .cabecera Polygon, .cabecera Polyline {
@@ -23,13 +23,13 @@
     -fx-text-fill: #cfe3de;
 }
 .formulario {
-    -fx-padding: 21 30 23 30;
+    -fx-padding: 16 30 18 30;
 }
 .text-field {
     -fx-background-color: white;
     -fx-border-color: #aabdbd;
     -fx-border-radius: 5;
-    -fx-padding: 8 11;
+    -fx-padding: 7 11;
     -fx-prompt-text-fill: #687b7f;
 }
 .text-field:focused {
@@ -39,7 +39,7 @@
 .titled-pane > .title, .titled-pane > .content {
     -fx-background-color: #f0f6f5;
     -fx-border-color: transparent;
-    -fx-padding: 11 13;
+    -fx-padding: 8 13;
 }
 .titled-pane > .title {
     -fx-cursor: hand;

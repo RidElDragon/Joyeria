@@ -1,16 +1,22 @@
 package com.example.joyeria.controller;
 
 import com.example.joyeria.HelloApplication;
+import com.example.joyeria.db.ConexionGuardada;
 import com.example.joyeria.db.DBConnection;
 import com.example.joyeria.exception.JoyaException;
 import com.example.joyeria.model.Joya;
 import com.example.joyeria.repository.JoyaRepository;
 import com.example.joyeria.repository.JoyaRepositoryImpl;
+import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -22,13 +28,11 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class ConexionController {
-    private static final Pattern URL_BASICA = Pattern.compile(
-            "jdbc:oracle:thin:@(?://)?([^/]+):(\\d+)/([\\w.$#-]+)");
-
     @FXML private VBox campos;
     @FXML private TextField txtUsuario;
     @FXML private PasswordField txtClave;
@@ -37,25 +41,71 @@ public class ConexionController {
     @FXML private TextField txtPuerto;
     @FXML private TextField txtServicio;
     @FXML private Button btnConectar;
+    @FXML private CheckBox chkRecordar;
+    @FXML private Hyperlink btnOlvidar;
     @FXML private Label lblError;
     private Stage ventana;
+    private Scene acceso;
+    private boolean guardada;
 
     public void iniciar(Stage ventana) {
         this.ventana = ventana;
-        configuracion.expandedProperty().addListener((obs, anterior, actual) -> ajustarVentana());
+        acceso = ventana.getScene();
+        // Esperar a que JavaFX recalcule la altura al desplegar los campos del servidor.
+        configuracion.expandedProperty().addListener((obs, anterior, actual) -> Platform.runLater(() -> {
+            if (ventana.getScene() == acceso && ventana.isShowing()) ajustarVentana();
+        }));
         DBConnection inicial = DBConnection.desdeEntorno();
-        Matcher datos = URL_BASICA.matcher(inicial.getUrl());
+        completarCampos(inicial);
+        if (inicial.tieneCredenciales()) {
+            conectar(inicial, false);
+            return;
+        }
+        // El formulario permanece oculto mientras comprobamos si ya podemos entrar.
+        ejecutar(ConexionGuardada::cargar, anterior -> {
+            if (anterior.isEmpty()) {
+                mostrarAcceso();
+            } else {
+                marcarGuardada(true);
+                completarCampos(anterior.get());
+                conectar(anterior.get(), false);
+            }
+        }, error -> {
+            ofrecerOlvido(true);
+            mostrarError("No se pudo leer la conexión guardada. Puedes conectarte manualmente.");
+        });
+    }
+
+    private void completarCampos(DBConnection conexion) {
+        Matcher datos = conexion.datosUrl();
         if (datos.matches()) {
             txtServidor.setText(datos.group(1));
             txtPuerto.setText(datos.group(2));
             txtServicio.setText(datos.group(3));
         }
-        txtUsuario.setText(inicial.getUsuario());
+        txtUsuario.setText(conexion.getUsuario());
+        txtClave.clear();
+    }
+
+    private void marcarGuardada(boolean valor) {
+        guardada = valor;
+        chkRecordar.setSelected(valor);
+        ofrecerOlvido(valor);
+    }
+
+    private void ofrecerOlvido(boolean valor) {
+        btnOlvidar.setManaged(valor);
+        btnOlvidar.setVisible(valor);
+    }
+
+    private void mostrarAcceso() {
+        ventana.setScene(acceso);
+        ventana.setTitle("Joyería | Conexión a Oracle");
+        ventana.setResizable(false);
+        ventana.show();
+        ajustarVentana();
         txtUsuario.requestFocus();
         txtUsuario.selectAll();
-        if (inicial.tieneCredenciales()) {
-            conectar(inicial);
-        }
     }
 
     @FXML
@@ -64,33 +114,59 @@ public class ConexionController {
             DBConnection conexion = DBConnection.desdeFormulario(
                     txtUsuario.getText().strip(), txtClave.getText(), txtServidor.getText().strip(),
                     txtPuerto.getText().strip(), txtServicio.getText().strip());
-            conectar(conexion);
+            conectar(conexion, true);
         } catch (JoyaException e) {
             mostrarError(e.getMessage());
         }
     }
 
-    private void conectar(DBConnection conexion) {
+    private void conectar(DBConnection conexion, boolean manual) {
+        prepararFormulario(true);
+        if (ventana.isShowing()) ajustarVentana();
+
+        // Comprobar el acceso a JOYA antes de guardar. Cada apertura consulta Oracle.
+        JoyaRepository repositorio = JoyaRepositoryImpl.paraConexion(conexion);
+        ejecutar(repositorio::listar, joyas -> {
+            if (!manual || (!chkRecordar.isSelected() && !guardada)) {
+                abrirInventario(repositorio, joyas);
+                return;
+            }
+            boolean recordar = chkRecordar.isSelected();
+            ejecutar(() -> {
+                if (recordar) ConexionGuardada.guardar(conexion);
+                else ConexionGuardada.olvidar();
+                return recordar;
+            }, resultado -> {
+                marcarGuardada(resultado);
+                abrirInventario(repositorio, joyas);
+            }, error -> {
+                abrirInventario(repositorio, joyas);
+                advertir(recordar
+                        ? "No se pudo guardar la conexión. Puedes usar el inventario durante esta ejecución."
+                        : "No se pudo borrar la conexión anterior. Vuelve a pulsar «Olvidar conexión».");
+            });
+        }, this::mostrarFallo);
+    }
+
+    private void prepararFormulario(boolean conectando) {
         lblError.setManaged(false);
         lblError.setVisible(false);
-        campos.setDisable(true);
-        btnConectar.setDisable(true);
-        btnConectar.setText("Conectando…");
-        ajustarVentana();
+        campos.setDisable(conectando);
+        btnOlvidar.setDisable(conectando);
+        btnConectar.setDisable(conectando);
+        btnConectar.setText(conectando ? "Conectando…" : "Conectar");
+    }
 
-        // La primera consulta valida el acceso a JOYA y sirve para llenar la tabla.
-        JoyaRepository repositorio = JoyaRepositoryImpl.paraConexion(conexion);
-        Task<List<Joya>> consulta = new Task<>() {
+    private <T> void ejecutar(Callable<T> trabajo, Consumer<T> exito, Consumer<Throwable> fallo) {
+        Task<T> tarea = new Task<>() {
             @Override
-            protected List<Joya> call() throws JoyaException {
-                return repositorio.listar();
+            protected T call() throws Exception {
+                return trabajo.call();
             }
         };
-        consulta.setOnSucceeded(event -> abrirInventario(repositorio, consulta.getValue()));
-        consulta.setOnFailed(event -> mostrarFallo(consulta.getException()));
-        Thread hilo = new Thread(consulta, "conexion-oracle");
-        hilo.setDaemon(true);
-        hilo.start();
+        tarea.setOnSucceeded(event -> exito.accept(tarea.getValue()));
+        tarea.setOnFailed(event -> fallo.accept(tarea.getException()));
+        Thread.ofPlatform().daemon().name("conexion-oracle").start(tarea);
     }
 
     private void abrirInventario(JoyaRepository repositorio, List<Joya> joyas) {
@@ -101,14 +177,53 @@ public class ConexionController {
             var pantalla = Screen.getPrimary().getVisualBounds();
             Scene inventario = new Scene(loader.load(), Math.min(1180, pantalla.getWidth() - 20),
                     Math.min(760, pantalla.getHeight() - 60));
+            if (btnOlvidar.isVisible()) {
+                JoyaController controller = loader.getController();
+                controller.habilitarOlvido(this::onOlvidar);
+            }
             ventana.setTitle("Inventario de joyería | Gestión de piezas");
             ventana.setResizable(true);
             ventana.setScene(inventario);
-            ventana.sizeToScene();
-            ventana.centerOnScreen();
+            ventana.show();
+            ajustarVentana();
         } catch (IOException e) {
             mostrarError("Se estableció la conexión, pero falló la carga de la vista del inventario.");
         }
+    }
+
+    @FXML
+    private void onOlvidar() {
+        Alert confirmar = new Alert(Alert.AlertType.CONFIRMATION,
+                "Se borrará el acceso guardado en este equipo y volverás al inicio. Las joyas quedarán en Oracle.");
+        confirmar.setTitle("Joyería");
+        confirmar.initOwner(ventana);
+        confirmar.setHeaderText("¿Olvidar la conexión?");
+        if (confirmar.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+
+        var raiz = ventana.getScene().getRoot();
+        raiz.setDisable(true);
+        ejecutar(() -> {
+            ConexionGuardada.olvidar();
+            return true;
+        }, resultado -> {
+            raiz.setDisable(false);
+            marcarGuardada(false);
+            completarCampos(DBConnection.desdeEntorno());
+            prepararFormulario(false);
+            configuracion.setExpanded(false);
+            mostrarAcceso();
+        }, error -> {
+            raiz.setDisable(false);
+            advertir("No se pudo borrar la conexión. Comprueba el acceso al almacén del sistema y reintenta.");
+        });
+    }
+
+    private void advertir(String mensaje) {
+        Alert aviso = new Alert(Alert.AlertType.WARNING, mensaje);
+        aviso.setTitle("Joyería");
+        aviso.initOwner(ventana);
+        aviso.setHeaderText("Conexión de Oracle");
+        aviso.showAndWait();
     }
 
     private void mostrarFallo(Throwable error) {
@@ -140,13 +255,12 @@ public class ConexionController {
     }
 
     private void mostrarError(String mensaje) {
-        campos.setDisable(false);
-        btnConectar.setDisable(false);
-        btnConectar.setText("Conectar");
+        prepararFormulario(false);
         lblError.setText(mensaje);
         lblError.setManaged(true);
         lblError.setVisible(true);
-        ajustarVentana();
+        if (ventana.isShowing()) ajustarVentana();
+        else mostrarAcceso();
     }
 
     private void ajustarVentana() {

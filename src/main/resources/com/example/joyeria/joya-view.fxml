@@ -10,7 +10,11 @@
             <padding>
                 <Insets top="15" right="15" bottom="10" left="15"/>
             </padding>
-            <Label text="Gestión de Joyería" style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <Label text="Gestión de Joyería" style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnOlvidar" text="Olvidar conexión" visible="false" managed="false"/>
+            </HBox>
             <Label text="Registra anillos, collares y pulseras. Selecciona una fila para cargar, actualizar o eliminar."/>
         </VBox>
     </top>

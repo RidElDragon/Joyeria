@@ -15,8 +15,6 @@ public class HelloApplication extends Application {
         stage.setScene(new Scene(loader.load()));
         stage.setTitle("Joyería | Conexión a Oracle");
         stage.setResizable(false);
-        stage.show();
-
         ConexionController controller = loader.getController();
         controller.iniciar(stage);
     }
